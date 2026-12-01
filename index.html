@@ -75,10 +75,16 @@ main{flex:1;padding:10px;overflow-y:auto;}
 #board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:min(94vw,430px);
   background:#10102a;padding:6px;border-radius:16px;border:1px solid #2c2c55;touch-action:none;user-select:none;}
 .cell{aspect-ratio:1;border-radius:10px;background:#1d1d3d;display:flex;align-items:center;justify-content:center;
-  font-size:clamp(19px,6.4vw,30px);cursor:pointer;position:relative;transition:transform .08s;}
+  font-size:clamp(19px,6.4vw,30px);cursor:pointer;position:relative;transition:transform .08s;touch-action:none;}
 .cell.sel{outline:3px solid var(--gold);transform:scale(1.08);z-index:2;}
 .cell .hp{position:absolute;top:1px;right:4px;font-size:10px;color:#ffd9d9;font-weight:900;text-shadow:0 1px 2px #000;}
 .cell.obstacle{background:#2a2140;}
+.cell.hole{background:transparent;cursor:default;pointer-events:none;}
+.cell.grass{background:linear-gradient(180deg,#2e7d4f,#1f5c38);box-shadow:inset 0 0 0 2px rgba(120,255,160,.35);}
+.cell .gmark{position:absolute;bottom:0;left:2px;font-size:9px;line-height:1;pointer-events:none;}
+.cell.cracked:after{content:'✕';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  color:rgba(255,255,255,.6);font-size:.95em;font-weight:900;pointer-events:none;}
+.cell.stone{background:#3a3a46;}
 .cell.iced:after{content:'❄';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   font-size:.8em;background:rgba(150,210,255,.28);border-radius:10px;}
 .cell.special{filter:drop-shadow(0 0 6px var(--gold));}
@@ -93,7 +99,11 @@ main{flex:1;padding:10px;overflow-y:auto;}
 .price{color:var(--gold);font-weight:900;font-size:17px;}
 .buyBtn{background:var(--green);border:none;color:#06280f;font-weight:900;border-radius:10px;padding:9px 14px;cursor:pointer;}
 .buyBtn.alt{background:var(--accent);color:#fff;}
-select,input[type=number]{background:var(--panel2);color:var(--text);border:1px solid #3a3a6e;border-radius:10px;padding:9px;font-size:15px;}
+select,input[type=number],input[type=date]{background:var(--panel2);color:var(--text);border:1px solid #3a3a6e;border-radius:10px;padding:9px;font-size:15px;}
+#ageModal{z-index:200;}
+#langSwitch{display:inline-flex;gap:2px;background:var(--panel2);border:1px solid #30305c;border-radius:999px;padding:2px;}
+#langSwitch button{background:transparent;border:none;color:var(--muted);font-weight:800;font-size:12px;padding:3px 8px;border-radius:999px;cursor:pointer;}
+#langSwitch button.active{background:var(--gold);color:#221a00;}
 .tx{border-bottom:1px solid #26264a;padding:7px 0;font-size:13px;}
 .tx:last-child{border-bottom:none;}
 .pos{color:var(--green);} .neg{color:var(--red);}
@@ -128,14 +138,15 @@ tr.me td{font-weight:800;color:var(--gold);}
       <span class="chip" id="hudTokens">🎟️ <b>0</b></span>
       <span class="chip" id="hudWallet">💰 <b>$5.00</b> <span class="demoTag">DEMO</span></span>
       <button class="chip" id="soundBtn" style="cursor:pointer">🔊</button>
+      <span id="langSwitch"><button data-lang="en">EN</button><button data-lang="pt">PT</button><button data-lang="es">ES</button></span>
     </div>
     <div class="muted" id="hudNextLife" style="margin-top:4px"></div>
   </header>
   <nav class="tabs">
-    <button data-tab="home" class="active">🗺️ Trail</button>
-    <button data-tab="market">🛒 Market</button>
-    <button data-tab="wallet">👛 Wallet</button>
-    <button data-tab="rank">🏆 Rank</button>
+    <button data-tab="home" class="active" data-i18n="tab_trail">🗺️ Trail</button>
+    <button data-tab="market" data-i18n="tab_market">🛒 Market</button>
+    <button data-tab="wallet" data-i18n="tab_wallet">👛 Wallet</button>
+    <button data-tab="rank" data-i18n="tab_rank">🏆 Rank</button>
   </nav>
   <main>
     <!-- HOME / TRAIL -->
@@ -144,23 +155,23 @@ tr.me td{font-weight:800;color:var(--gold);}
         <div class="mascot" id="mascotFace">🦊</div>
         <div class="bubble" id="mascotTalk">Hi! I am Foxy. Beat levels, earn Life Tokens and sell them to other players!</div>
         <div class="row" style="margin-top:10px">
-          <span class="muted" id="chaseLine">Loading your ranking...</span>
-          <span class="chip">🔥 Streak <b id="streakVal">0</b></span>
+          <span class="muted" id="chaseLine" data-i18n="loading_rank">Loading your ranking...</span>
+          <span class="chip"><span data-i18n="streak">🔥 Streak</span> <b id="streakVal">0</b></span>
         </div>
       </div>
       <div class="card" id="questCard">
-        <h3>📅 Daily Quest</h3>
+        <h3 data-i18n="quest_title">📅 Daily Quest</h3>
         <div class="row"><span id="questText">Win 3 levels today: 0/3</span><b class="price">+1 🎟️</b></div>
-        <button class="btn secondary" id="claimQuestBtn" disabled style="margin-top:8px">Claim token</button>
+        <button class="btn secondary" id="claimQuestBtn" disabled style="margin-top:8px" data-i18n="claim_token">Claim token</button>
       </div>
       <div class="card">
-        <h3>👥 Invite friends, earn tokens</h3>
-        <p class="muted" style="margin:4px 0">Your code: <b id="refCode" style="color:var(--gold)">...</b> · Friends joined: <b id="refCount">0</b></p>
-        <button class="btn secondary" id="refBtn">Simulate a friend joining (demo)</button>
+        <h3 data-i18n="invite_title">👥 Invite friends, earn tokens</h3>
+        <p class="muted" style="margin:4px 0"><span data-i18n="your_code">Your code:</span> <b id="refCode" style="color:var(--gold)">...</b> · <span data-i18n="friends_joined">Friends joined:</span> <b id="refCount">0</b></p>
+        <button class="btn secondary" id="refBtn" data-i18n="simulate_friend">Simulate a friend joining (demo)</button>
       </div>
-      <h3 style="margin:14px 2px 0">🌈 Garden Trail</h3>
+      <h3 style="margin:14px 2px 0" data-i18n="garden_trail">🌈 Garden Trail</h3>
       <div class="trail" id="trail"></div>
-      <div class="playbar"><button class="playBig" id="playBtn">▶ PLAY · LEVEL <span id="playLevel">1</span></button></div>
+      <div class="playbar"><button class="playBig" id="playBtn"><span data-i18n="play_level">▶ PLAY · LEVEL </span><span id="playLevel">1</span></button></div>
     </section>
 
     <!-- GAME -->
@@ -168,7 +179,7 @@ tr.me td{font-weight:800;color:var(--gold);}
       <div id="boardWrap">
         <div class="row" style="width:min(94vw,430px)">
           <span id="movesBar">Moves: 25</span><span id="scoreBar">Score: 0</span>
-          <button class="btn secondary" id="quitBtn" style="width:auto;padding:7px 12px">✕ Quit</button>
+          <button class="btn secondary" id="quitBtn" style="width:auto;padding:7px 12px" data-i18n="quit">✕ Quit</button>
         </div>
         <div id="goals"></div>
         <div id="board"></div>
@@ -177,76 +188,90 @@ tr.me td{font-weight:800;color:var(--gold);}
           <button class="btn secondary booster" data-boost="shuffle">🔀 <span id="bShuffle">1</span></button>
           <button class="btn secondary booster" data-boost="moves">➕5 <span id="bMoves">1</span></button>
         </div>
-        <p class="muted" style="text-align:center;margin:2px">Match 4 = 🚀 rocket · Match 5 = 🌈 color bomb · L/T = 💣 bomb.<br>Swap two specials together for mega combos!</p>
+        <p class="muted" style="text-align:center;margin:2px" data-i18n-html="specials_hint">Match 4 = 🚀 rocket · Match 5 = 🌈 color bomb · L/T = 💣 bomb.<br>Swap two specials together for mega combos!</p>
       </div>
     </section>
 
     <!-- MARKET -->
     <section id="screen-market" class="screen">
       <div class="card">
-        <h3>⚡ Need lives now?</h3>
-        <p class="muted" style="margin:0 0 8px">Lives are sold by other players. Every sale splits 50% to the seller and 50% to the platform.</p>
+        <h3 data-i18n="market_need_title">⚡ Need lives now?</h3>
+        <p class="muted" style="margin:0 0 8px" data-i18n="market_need_text">Lives are sold by other players. Every sale splits 50% to the seller and 50% to the platform.</p>
         <div id="packList"></div>
       </div>
       <div class="card">
-        <h3>🎟️ Sell your Life Tokens</h3>
-        <p class="muted" style="margin:0 0 8px">You have <b id="sellTokens" style="color:var(--gold)">0</b> tokens in the Life Bank.</p>
+        <h3 data-i18n="sell_title">🎟️ Sell your Life Tokens</h3>
+        <p class="muted" style="margin:0 0 8px"><span data-i18n="sell_have_before">You have</span> <b id="sellTokens" style="color:var(--gold)">0</b> <span data-i18n="sell_have_after">tokens in the Life Bank.</span></p>
         <div class="row">
-          <select id="sellQty"><option value="1">1 life</option><option value="3">Pack 3</option><option value="5">Pack 5</option><option value="10">Pack 10</option></select>
+          <select id="sellQty"><option value="1" data-i18n="one_life">❤️ 1 life</option><option value="3" data-i18n="opt_pack3">Pack 3</option><option value="5" data-i18n="opt_pack5">Pack 5</option><option value="10" data-i18n="opt_pack10">Pack 10</option></select>
           <input type="number" id="sellPrice" step="0.01" min="0.75" value="1.49" style="width:100px">
-          <button class="buyBtn" id="sellBtn">List</button>
+          <button class="buyBtn" id="sellBtn" data-i18n="list_btn">List</button>
         </div>
         <div id="myListings" style="margin-top:8px"></div>
       </div>
-      <h3 style="margin:12px 2px 6px">Single lives from players</h3>
+      <h3 style="margin:12px 2px 6px" data-i18n="singles_title">Single lives from players</h3>
       <div id="singleList"></div>
     </section>
 
     <!-- WALLET -->
     <section id="screen-wallet" class="screen">
       <div class="card" style="text-align:center">
-        <div class="muted">Demo wallet balance <span class="demoTag">SIMULATED</span></div>
+        <div class="muted"><span data-i18n="wallet_balance">Demo wallet balance</span> <span class="demoTag">SIMULATED</span></div>
         <div style="font-size:34px;font-weight:900;color:var(--gold)" id="walletBalance">$5.00</div>
         <div class="row" style="justify-content:center;gap:18px">
-          <span class="muted">Total earned: <b class="pos" id="walletEarned">$0.00</b></span>
-          <span class="muted">Platform fees: <b id="walletFees">$0.00</b></span>
+          <span class="muted"><span data-i18n="total_earned">Total earned:</span> <b class="pos" id="walletEarned">$0.00</b></span>
+          <span class="muted"><span data-i18n="platform_fees">Platform fees:</span> <b id="walletFees">$0.00</b></span>
         </div>
-        <button class="btn" disabled style="margin-top:10px">Withdraw (real payouts in phase 2)</button>
-        <p class="muted">Real-money checkout is wired through Stripe TEST mode in the Market packs.</p>
+        <button class="btn" disabled style="margin-top:10px" data-i18n="withdraw_btn">Withdraw (real payouts in phase 2)</button>
+        <p class="muted" data-i18n="wallet_note">Real-money checkout is wired through Stripe TEST mode in the Market packs.</p>
       </div>
-      <div class="card"><h3>History</h3><div id="txList"></div></div>
+      <div class="card"><h3 data-i18n="history">History</h3><div id="txList"></div></div>
     </section>
 
     <!-- RANK -->
     <section id="screen-rank" class="screen">
       <div class="card">
-        <h3>🏆 Top Players</h3>
+        <h3 data-i18n="top_players">🏆 Top Players</h3>
         <table class="rank" id="rankPlayers"></table>
       </div>
       <div class="card">
-        <h3>💸 Top Earners (selling lives)</h3>
+        <h3 data-i18n="top_earners">💸 Top Earners (selling lives)</h3>
         <table class="rank" id="rankEarners"></table>
       </div>
       <div class="card">
-        <h3>📊 Your records</h3>
+        <h3 data-i18n="your_records">📊 Your records</h3>
         <div id="records"></div>
       </div>
     </section>
   </main>
   <div id="installHint">
-    <span id="installText">📲 Install MATCHLIFE on your home screen for one-tap play!</span>
-    <button id="installBtn">Install</button>
+    <span id="installText" data-i18n="install_text">📲 Install MATCHLIFE on your home screen for one-tap play!</span>
+    <button id="installBtn" data-i18n="install_btn">Install</button>
     <button id="installClose" style="background:transparent;color:var(--muted);border:1px solid #4a4a8a">✕</button>
   </div>
 </div>
 
+<!-- Age gate modal (18+, shown once before first play) -->
+<div class="modal" id="ageModal"><div class="box">
+  <div style="font-size:46px">🔞</div>
+  <h2 data-i18n="age_title">Adults only (18+)</h2>
+  <p class="muted" data-i18n="age_text">MATCHLIFE has a player marketplace with real-money trading (phase 2), so the game is for players aged 18 and over. Please confirm your date of birth to play.</p>
+  <div id="ageForm">
+    <input type="date" id="ageDob" style="width:100%;margin:8px 0" max="2026-12-31">
+    <p id="ageError" style="color:var(--red);font-size:13px;min-height:16px;margin:2px 0"></p>
+    <button class="btn" id="ageConfirm" data-i18n="age_confirm">I am 18 or older - Enter</button>
+  </div>
+  <p id="ageBlocked" style="display:none;color:var(--red);font-weight:700" data-i18n="age_blocked">Sorry, MATCHLIFE is only for players aged 18 and over. You cannot play this game yet. Thanks for understanding! 🍓</p>
+</div></div>
+
 <!-- Level intro modal -->
 <div class="modal" id="introModal"><div class="box">
   <h2 id="introTitle">Level 1</h2>
+  <div id="introTheme" style="font-size:19px;font-weight:800;color:var(--gold);margin-bottom:6px"></div>
   <div id="introGoals"></div>
   <p class="muted" id="introMoves"></p>
-  <button class="btn" id="startBtn">▶ Play (1 ❤️ on fail)</button>
-  <button class="btn secondary" id="introClose" style="margin-top:8px">Back</button>
+  <button class="btn" id="startBtn" data-i18n="play_btn">▶ Play (1 ❤️ on fail)</button>
+  <button class="btn secondary" id="introClose" style="margin-top:8px" data-i18n="back">Back</button>
 </div></div>
 
 <!-- Win / fail modal -->
@@ -256,27 +281,27 @@ tr.me td{font-weight:800;color:var(--gold);}
   <div class="starsBig" id="endStars"></div>
   <p id="endText"></p>
   <button class="btn" id="endNext">Next ▶</button>
-  <button class="btn secondary" id="endMap" style="margin-top:8px">🗺️ Back to trail</button>
+  <button class="btn secondary" id="endMap" style="margin-top:8px" data-i18n="back_to_trail">🗺️ Back to trail</button>
 </div></div>
 
 <!-- Out of lives modal -->
 <div class="modal" id="noLivesModal"><div class="box">
   <div style="font-size:46px">💔</div>
-  <h2>Out of lives!</h2>
-  <p class="muted">Players are selling lives right now. Do not wait, keep playing:</p>
+  <h2 data-i18n="out_of_lives">Out of lives!</h2>
+  <p class="muted" data-i18n="out_of_lives_text">Players are selling lives right now. Do not wait, keep playing:</p>
   <div id="noLivesPacks"></div>
   <p class="muted" id="noLivesTimer"></p>
-  <button class="btn secondary" id="noLivesClose">Wait for a free life</button>
+  <button class="btn secondary" id="noLivesClose" data-i18n="wait_free">Wait for a free life</button>
 </div></div>
 
 <!-- Guided first sale modal -->
 <div class="modal" id="guidedModal"><div class="box">
   <div style="font-size:46px">🎟️💰</div>
-  <h2>Your first Life Token!</h2>
-  <p>Kenji wants to buy it right now for <b class="price">$1.49</b>.<br>
+  <h2 data-i18n="guided_title">Your first Life Token!</h2>
+  <p data-i18n-html="guided_text">Kenji wants to buy it right now for <b class="price">$1.49</b>.<br>
   You keep 50%: <b class="pos">$0.74</b> · Platform 50%: $0.75</p>
-  <button class="btn pink" id="guidedSell">Sell it now</button>
-  <button class="btn secondary" id="guidedKeep" style="margin-top:8px">Keep the token</button>
+  <button class="btn pink" id="guidedSell" data-i18n="guided_sell">Sell it now</button>
+  <button class="btn secondary" id="guidedKeep" style="margin-top:8px" data-i18n="guided_keep">Keep the token</button>
 </div></div>
 
 <div id="toast"></div>
@@ -294,6 +319,236 @@ const uuid = () => (crypto.randomUUID ? crypto.randomUUID() :
 function toast(msg, ms = 2600) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+/* ============================== LOCALIZATION (EN / PT-BR / ES) ==============================
+   Auto-detects the browser language on first open; the switcher in the header
+   overrides it and the choice persists in localStorage. Prices stay in USD. */
+const I18N = {
+  en: {
+    tab_trail: '🗺️ Trail', tab_market: '🛒 Market', tab_wallet: '👛 Wallet', tab_rank: '🏆 Rank',
+    streak: '🔥 Streak', loading_rank: 'Loading your ranking...',
+    quest_title: '📅 Daily Quest', quest_text: 'Win 3 levels today: {n}/3', claim_token: 'Claim token', claimed_token: '✅ Token claimed today',
+    invite_title: '👥 Invite friends, earn tokens', your_code: 'Your code:', friends_joined: 'Friends joined:', simulate_friend: 'Simulate a friend joining (demo)',
+    garden_trail: '🌈 Garden Trail', play_level: '▶ PLAY · LEVEL ',
+    chase_behind: '🏆 You are <b style="color:var(--gold)">#{pos}</b> · {n} levels behind {name}. Catch them!',
+    chase_champion: '🏆 You are <b style="color:var(--gold)">#1</b>. You are the champion! 👑',
+    mascot_hi: 'Hi! I am {name}. ',
+    mascot0_idle: 'Match the fruits and break those vases!', mascot1_idle: 'Boss levels every 5 give you a Life Token!', mascot2_idle: 'Sell your tokens in the Market and keep 50%!',
+    next_life_full: '❤️ Lives full. Go play!', next_life_in: "⏳ Next free life in {t} (today's waits: 30 → 45 → 60 min)",
+    free_life_ready: '❤️ A free life is ready!', token_in_wallet: '💰 {msg} $0.74 is in your wallet!', token_saved: '🎟️ Token saved in your Life Bank',
+    quit: '✕ Quit', moves: 'Moves: {n}', score: 'Score: {n}',
+    specials_hint: 'Match 4 = 🚀 rocket · Match 5 = 🌈 color bomb · L/T = 💣 bomb.<br>Swap two specials together for mega combos!',
+    shuffled: '🔀 No moves left: board shuffled!',
+    age_title: 'Adults only (18+)', age_text: 'MATCHLIFE has a player marketplace with real-money trading (phase 2), so the game is for players aged 18 and over. Please confirm your date of birth to play.',
+    age_confirm: 'I am 18 or older - Enter', age_error_empty: 'Please enter your date of birth.', age_error_bad: 'That date does not look right. Try again.',
+    age_blocked: 'Sorry, MATCHLIFE is only for players aged 18 and over. You cannot play this game yet. Thanks for understanding! 🍓', age_ok: '✅ Age confirmed. Have fun!',
+    level: 'Level {n}', boss_tag: ' 👑 BOSS',
+    goal_collect: 'Collect {fruit} x{n}', goal_vase: 'Break 🏺 x{n}', goal_stone: 'Break 🪨 x{n}', goal_grass: 'Clear all 🌿 grass (x{n})', goal_ice: 'Thaw ❄ x{n}',
+    shape_full: 'Classic square board', shape_corners: 'Cut corners board', shape_diamond: 'Diamond board', shape_plus: 'Cross board', shape_donut: 'Donut board (hole in the middle)', shape_twin: 'Twin chambers board',
+    note_stone: '🪨 Stone blocks crack when matches or blasts hit them', note_grass: '🌿 Grass spreads to a new tile after every move. Clear it fast!',
+    note_crates: 'Watch out: 📦 crates block the board', note_ice: 'Frozen fruits ❄ need a match next to them',
+    intro_moves: 'You have {n} moves. Finish the goals before they run out!', play_btn: '▶ Play (1 ❤️ on fail)', back: 'Back',
+    theme_collect: '🍓 Fruit Harvest', theme_vase: '🏺 Vase Smash', theme_stone: '🪨 Stone Breaker', theme_grass: '🌿 Garden Rescue', theme_ice: '❄️ Deep Freeze',
+    boss_cleared: 'Boss level cleared!', level_complete: 'Level complete!', out_of_moves: 'Out of moves!',
+    score_label: 'Score', earned_token: '🎟️ You earned a Life Token!', next_level: 'Next level ▶', try_again: 'Try again ↻', back_to_trail: '🗺️ Back to trail',
+    out_of_lives: 'Out of lives!', out_of_lives_text: 'Players are selling lives right now. Do not wait, keep playing:', wait_free: 'Wait for a free life',
+    or_wait: '...or wait {t} for 1 free life', purchased: 'Purchased!',
+    guided_title: 'Your first Life Token!', guided_text: 'Kenji wants to buy it right now for <b class="price">$1.49</b>.<br>You keep 50%: <b class="pos">$0.74</b> · Platform 50%: $0.75',
+    guided_sell: 'Sell it now', guided_keep: 'Keep the token',
+    market_need_title: '⚡ Need lives now?', market_need_text: 'Lives are sold by other players. Every sale splits 50% to the seller and 50% to the platform.',
+    sell_title: '🎟️ Sell your Life Tokens', sell_have_before: 'You have', sell_have_after: 'tokens in the Life Bank.',
+    list_btn: 'List', singles_title: 'Single lives from players',
+    one_life: '❤️ 1 life', pack_of: '❤️❤️ Pack of {n}', from_seller: 'from {name} · ⭐ {rating}', buy_btn: 'Buy', card_btn: '💳 Card',
+    no_packs: 'No packs right now.', no_singles: 'No single lives right now.', life: 'life', lives: 'lives', cancel_btn: 'Cancel', listing_cancelled: 'Listing cancelled',
+    badge_BEST_VALUE: 'BEST VALUE', badge_BEST_PRICE: 'BEST PRICE PER LIFE', opt_pack3: 'Pack 3', opt_pack5: 'Pack 5', opt_pack10: 'Pack 10',
+    wallet_balance: 'Demo wallet balance', total_earned: 'Total earned:', platform_fees: 'Platform fees:', withdraw_btn: 'Withdraw (real payouts in phase 2)',
+    wallet_note: 'Real-money checkout is wired through Stripe TEST mode in the Market packs.', history: 'History',
+    no_tx: 'No transactions yet. Beat level 3 to earn your first Life Token!',
+    top_players: '🏆 Top Players', top_earners: '💸 Top Earners (selling lives)', your_records: '📊 Your records',
+    col_player: 'Player', col_level: 'Level', col_earned: 'Earned', you: 'YOU',
+    rec_highest: '🏔️ Highest level', rec_best: '🎯 Best score', rec_stars: '⭐ Total stars', rec_earned: '💸 Total earned selling', rec_streak: '🔥 Day streak',
+    install_text: '📲 Install MATCHLIFE on your home screen for one-tap play!', install_btn: 'Install',
+    install_ios_text: '📲 Install MATCHLIFE: tap Share ⬆️ then "Add to Home Screen"', install_gotit: 'Got it',
+    install_manual: 'To install: tap Share ⬆️ then "Add to Home Screen"',
+    name_prompt: 'Pick your player name for the rankings:', name_prefix: 'Player',
+    stripe_success: '💳 Stripe payment received! Your lives are being credited by the webhook...', stripe_cancelled: 'Checkout cancelled. No charge was made.',
+    no_hammers: 'No hammers left', hammer_hint: '🔨 Tap any tile to smash it', no_shuffles: 'No shuffles left', shuffled_toast: '🔀 Shuffled!',
+    no_moves_booster: 'No +5 boosters left', moves_added: '➕ 5 moves added!',
+    another_player: 'Another player', stripe_offline: '💳 Card checkout needs the live Netlify deployment (Stripe TEST). Use the demo wallet here.', listing_sold: '💰 One of your listings sold! Check your wallet.', buyer_soon: ' A buyer will come soon (demo).',
+    msg_level_started: 'Level started', msg_no_lives: 'No lives left', msg_level_failed: 'Level failed: 1 life spent',
+    msg_token_earned: 'You earned a Life Token!', msg_boss_token: 'Boss cleared: +1 Life Token', msg_level_complete: 'Level complete',
+    msg_no_tokens: 'No tokens in the Life Bank', msg_lives_full: 'Lives are full', msg_token_converted: 'Token converted into a life',
+    msg_invalid_pack: 'Invalid pack size', msg_not_enough_tokens: 'Not enough tokens', msg_listed: 'Listed {n} for sale',
+    msg_listing_not_found: 'Listing not found', msg_listing_cancelled: 'Listing cancelled, tokens returned', msg_listing_gone: 'Listing no longer available',
+    msg_not_enough_balance: 'Not enough demo wallet balance', msg_purchase_complete: 'Purchase complete',
+    msg_guided_used: 'Guided sale already used', msg_first_sale: 'First sale complete! $0.74 is in your wallet!',
+    msg_quest_claimed: 'Daily quest already claimed', msg_quest_need: 'Win 3 levels today to claim the quest token', msg_quest_done: 'Daily quest: +1 Life Token',
+    msg_referral: 'Referral bonus: +1 Life Token', msg_no_boosters: 'No boosters left', msg_booster_used: 'Booster used', msg_unknown: 'Unknown action',
+    tx_first_boss: 'Life Token: first boss level (level 3)', tx_boss: 'Life Token: boss level {n}', tx_convert: 'Converted 1 Life Token into a life',
+    tx_sold: 'Sold {qty} {word}: you kept 50% ({share}), platform 50% ({fee})', tx_bought: 'Bought {qty} from {seller} (seller 50% {share} / platform 50% {fee})',
+    tx_first_sale: 'First sale to Kenji: you kept 50% ({share}), platform 50% ({fee})', tx_quest: 'Daily quest complete: +1 Life Token',
+    tx_referral: 'A friend joined with your code and reached level 5: +1 Life Token',
+  },
+  pt: {
+    tab_trail: '🗺️ Trilha', tab_market: '🛒 Mercado', tab_wallet: '👛 Carteira', tab_rank: '🏆 Ranking',
+    streak: '🔥 Sequência', loading_rank: 'Carregando seu ranking...',
+    quest_title: '📅 Missão do dia', quest_text: 'Vença 3 fases hoje: {n}/3', claim_token: 'Pegar token', claimed_token: '✅ Token pego hoje',
+    invite_title: '👥 Convide amigos, ganhe tokens', your_code: 'Seu código:', friends_joined: 'Amigos que entraram:', simulate_friend: 'Simular um amigo entrando (demo)',
+    garden_trail: '🌈 Trilha do Jardim', play_level: '▶ JOGAR · FASE ',
+    chase_behind: '🏆 Você está em <b style="color:var(--gold)">#{pos}</b> · {n} fases atrás de {name}. Vai buscar!',
+    chase_champion: '🏆 Você está em <b style="color:var(--gold)">#1</b>. Você é o campeão! 👑',
+    mascot_hi: 'Oi! Eu sou {name}. ',
+    mascot0_idle: 'Combine as frutas e quebre os vasos!', mascot1_idle: 'Fases chefão a cada 5 dão um Life Token!', mascot2_idle: 'Venda seus tokens no Mercado e fique com 50%!',
+    next_life_full: '❤️ Vidas cheias. Bora jogar!', next_life_in: '⏳ Próxima vida grátis em {t} (esperas de hoje: 30 → 45 → 60 min)',
+    free_life_ready: '❤️ Uma vida grátis está pronta!', token_in_wallet: '💰 {msg} $0.74 já está na sua carteira!', token_saved: '🎟️ Token guardado no Banco de Vidas',
+    quit: '✕ Sair', moves: 'Jogadas: {n}', score: 'Pontos: {n}',
+    specials_hint: 'Junte 4 = 🚀 foguete · Junte 5 = 🌈 bomba arco-íris · L/T = 💣 bomba.<br>Troque dois especiais juntos para combos gigantes!',
+    shuffled: '🔀 Sem jogadas: o tabuleiro embaralhou!',
+    age_title: 'Somente adultos (18+)', age_text: 'O MATCHLIFE tem um mercado entre jogadores com dinheiro de verdade (fase 2), por isso o jogo é só para maiores de 18 anos. Confirme sua data de nascimento para jogar.',
+    age_confirm: 'Tenho 18 anos ou mais - Entrar', age_error_empty: 'Digite sua data de nascimento.', age_error_bad: 'Essa data não parece certa. Tente de novo.',
+    age_blocked: 'Desculpe, o MATCHLIFE é só para jogadores com 18 anos ou mais. Você ainda não pode jogar. Obrigado pela compreensão! 🍓', age_ok: '✅ Idade confirmada. Bom jogo!',
+    level: 'Fase {n}', boss_tag: ' 👑 CHEFÃO',
+    goal_collect: 'Colete {fruit} x{n}', goal_vase: 'Quebre 🏺 x{n}', goal_stone: 'Quebre 🪨 x{n}', goal_grass: 'Limpe toda a 🌿 grama (x{n})', goal_ice: 'Descongele ❄ x{n}',
+    shape_full: 'Tabuleiro quadrado clássico', shape_corners: 'Tabuleiro com cantos cortados', shape_diamond: 'Tabuleiro losango', shape_plus: 'Tabuleiro em cruz', shape_donut: 'Tabuleiro rosquinha (buraco no meio)', shape_twin: 'Tabuleiro de duas câmaras',
+    note_stone: '🪨 Blocos de pedra racham quando combinações ou explosões acertam eles', note_grass: '🌿 A grama se espalha para uma casa nova a cada jogada. Limpe rápido!',
+    note_crates: 'Cuidado: 📦 caixas bloqueiam o tabuleiro', note_ice: 'Frutas congeladas ❄ precisam de uma combinação do lado delas',
+    intro_moves: 'Você tem {n} jogadas. Complete as metas antes que acabem!', play_btn: '▶ Jogar (1 ❤️ se perder)', back: 'Voltar',
+    theme_collect: '🍓 Colheita de Frutas', theme_vase: '🏺 Quebra-Vasos', theme_stone: '🪨 Quebra-Pedras', theme_grass: '🌿 Resgate do Jardim', theme_ice: '❄️ Gelo Profundo',
+    boss_cleared: 'Chefão vencido!', level_complete: 'Fase completa!', out_of_moves: 'Acabaram as jogadas!',
+    score_label: 'Pontos', earned_token: '🎟️ Você ganhou um Life Token!', next_level: 'Próxima fase ▶', try_again: 'Tentar de novo ↻', back_to_trail: '🗺️ Voltar à trilha',
+    out_of_lives: 'Sem vidas!', out_of_lives_text: 'Tem jogadores vendendo vidas agora mesmo. Não espera, continua jogando:', wait_free: 'Esperar uma vida grátis',
+    or_wait: '...ou espere {t} por 1 vida grátis', purchased: 'Comprado!',
+    guided_title: 'Seu primeiro Life Token!', guided_text: 'O Kenji quer comprar agora por <b class="price">$1.49</b>.<br>Você fica com 50%: <b class="pos">$0.74</b> · Plataforma 50%: $0.75',
+    guided_sell: 'Vender agora', guided_keep: 'Guardar o token',
+    market_need_title: '⚡ Precisa de vidas agora?', market_need_text: 'As vidas são vendidas por outros jogadores. Toda venda divide 50% para o vendedor e 50% para a plataforma.',
+    sell_title: '🎟️ Venda seus Life Tokens', sell_have_before: 'Você tem', sell_have_after: 'tokens no Banco de Vidas.',
+    list_btn: 'Anunciar', singles_title: 'Vidas individuais de jogadores',
+    one_life: '❤️ 1 vida', pack_of: '❤️❤️ Pacote de {n}', from_seller: 'de {name} · ⭐ {rating}', buy_btn: 'Comprar', card_btn: '💳 Cartão',
+    no_packs: 'Nenhum pacote agora.', no_singles: 'Nenhuma vida individual agora.', life: 'vida', lives: 'vidas', cancel_btn: 'Cancelar', listing_cancelled: 'Anúncio cancelado',
+    badge_BEST_VALUE: 'MELHOR VALOR', badge_BEST_PRICE: 'MENOR PREÇO POR VIDA', opt_pack3: 'Pacote 3', opt_pack5: 'Pacote 5', opt_pack10: 'Pacote 10',
+    wallet_balance: 'Saldo da carteira demo', total_earned: 'Total ganho:', platform_fees: 'Taxas da plataforma:', withdraw_btn: 'Sacar (pagamentos reais na fase 2)',
+    wallet_note: 'O pagamento com dinheiro real está ligado via Stripe em modo TESTE nos pacotes do Mercado.', history: 'Histórico',
+    no_tx: 'Nenhuma transação ainda. Vença a fase 3 para ganhar seu primeiro Life Token!',
+    top_players: '🏆 Melhores Jogadores', top_earners: '💸 Quem Mais Ganha (vendendo vidas)', your_records: '📊 Seus recordes',
+    col_player: 'Jogador', col_level: 'Fase', col_earned: 'Ganho', you: 'VOCÊ',
+    rec_highest: '🏔️ Fase mais alta', rec_best: '🎯 Melhor pontuação', rec_stars: '⭐ Total de estrelas', rec_earned: '💸 Total ganho vendendo', rec_streak: '🔥 Dias seguidos',
+    install_text: '📲 Instale o MATCHLIFE na tela inicial e jogue com um toque!', install_btn: 'Instalar',
+    install_ios_text: '📲 Instale o MATCHLIFE: toque em Compartilhar ⬆️ e depois "Adicionar à Tela de Início"', install_gotit: 'Entendi',
+    install_manual: 'Para instalar: toque em Compartilhar ⬆️ e depois "Adicionar à Tela de Início"',
+    name_prompt: 'Escolha seu nome de jogador para o ranking:', name_prefix: 'Jogador',
+    stripe_success: '💳 Pagamento Stripe recebido! Suas vidas estão sendo creditadas pelo webhook...', stripe_cancelled: 'Compra cancelada. Nada foi cobrado.',
+    no_hammers: 'Sem martelos', hammer_hint: '🔨 Toque em qualquer casa para esmagar', no_shuffles: 'Sem embaralhadas', shuffled_toast: '🔀 Embaralhado!',
+    no_moves_booster: 'Sem bônus de +5', moves_added: '➕ 5 jogadas adicionadas!',
+    another_player: 'Outro jogador', stripe_offline: '💳 O pagamento com cartão precisa do site publicado no Netlify (Stripe TESTE). Use a carteira demo aqui.', listing_sold: '💰 Um dos seus anúncios vendeu! Olha sua carteira.', buyer_soon: ' Um comprador aparece em breve (demo).',
+    msg_level_started: 'Fase iniciada', msg_no_lives: 'Sem vidas', msg_level_failed: 'Fase perdida: 1 vida gasta',
+    msg_token_earned: 'Você ganhou um Life Token!', msg_boss_token: 'Chefão vencido: +1 Life Token', msg_level_complete: 'Fase completa',
+    msg_no_tokens: 'Sem tokens no Banco de Vidas', msg_lives_full: 'Vidas cheias', msg_token_converted: 'Token convertido em uma vida',
+    msg_invalid_pack: 'Tamanho de pacote inválido', msg_not_enough_tokens: 'Tokens insuficientes', msg_listed: '{n} anunciado(s) para venda',
+    msg_listing_not_found: 'Anúncio não encontrado', msg_listing_cancelled: 'Anúncio cancelado, tokens devolvidos', msg_listing_gone: 'Anúncio não está mais disponível',
+    msg_not_enough_balance: 'Saldo demo insuficiente', msg_purchase_complete: 'Compra concluída',
+    msg_guided_used: 'Venda guiada já usada', msg_first_sale: 'Primeira venda concluída! $0.74 já está na sua carteira!',
+    msg_quest_claimed: 'Missão do dia já pega', msg_quest_need: 'Vença 3 fases hoje para pegar o token da missão', msg_quest_done: 'Missão do dia: +1 Life Token',
+    msg_referral: 'Bônus de indicação: +1 Life Token', msg_no_boosters: 'Sem bônus', msg_booster_used: 'Bônus usado', msg_unknown: 'Ação desconhecida',
+    tx_first_boss: 'Life Token: primeiro chefão (fase 3)', tx_boss: 'Life Token: chefão da fase {n}', tx_convert: 'Converteu 1 Life Token em uma vida',
+    tx_sold: 'Vendeu {qty} {word}: você ficou com 50% ({share}), plataforma 50% ({fee})', tx_bought: 'Comprou {qty} de {seller} (vendedor 50% {share} / plataforma 50% {fee})',
+    tx_first_sale: 'Primeira venda para o Kenji: você ficou com 50% ({share}), plataforma 50% ({fee})', tx_quest: 'Missão do dia completa: +1 Life Token',
+    tx_referral: 'Um amigo entrou com seu código e chegou à fase 5: +1 Life Token',
+  },
+  es: {
+    tab_trail: '🗺️ Sendero', tab_market: '🛒 Mercado', tab_wallet: '👛 Cartera', tab_rank: '🏆 Ranking',
+    streak: '🔥 Racha', loading_rank: 'Cargando tu ranking...',
+    quest_title: '📅 Misión diaria', quest_text: 'Gana 3 niveles hoy: {n}/3', claim_token: 'Reclamar token', claimed_token: '✅ Token reclamado hoy',
+    invite_title: '👥 Invita amigos, gana tokens', your_code: 'Tu código:', friends_joined: 'Amigos unidos:', simulate_friend: 'Simular que un amigo se une (demo)',
+    garden_trail: '🌈 Sendero del Jardín', play_level: '▶ JUGAR · NIVEL ',
+    chase_behind: '🏆 Estás en el <b style="color:var(--gold)">#{pos}</b> · {n} niveles detrás de {name}. ¡Alcánzalo!',
+    chase_champion: '🏆 Estás en el <b style="color:var(--gold)">#1</b>. ¡Eres el campeón! 👑',
+    mascot_hi: '¡Hola! Soy {name}. ',
+    mascot0_idle: '¡Combina las frutas y rompe los jarrones!', mascot1_idle: '¡Los niveles jefe cada 5 dan un Life Token!', mascot2_idle: '¡Vende tus tokens en el Mercado y quédate con el 50%!',
+    next_life_full: '❤️ Vidas llenas. ¡A jugar!', next_life_in: '⏳ Próxima vida gratis en {t} (esperas de hoy: 30 → 45 → 60 min)',
+    free_life_ready: '❤️ ¡Una vida gratis está lista!', token_in_wallet: '💰 {msg} ¡$0.74 ya está en tu cartera!', token_saved: '🎟️ Token guardado en el Banco de Vidas',
+    quit: '✕ Salir', moves: 'Movimientos: {n}', score: 'Puntos: {n}',
+    specials_hint: 'Junta 4 = 🚀 cohete · Junta 5 = 🌈 bomba arcoíris · L/T = 💣 bomba.<br>¡Intercambia dos especiales juntos para megacombos!',
+    shuffled: '🔀 Sin movimientos: ¡el tablero se mezcló!',
+    age_title: 'Solo adultos (18+)', age_text: 'MATCHLIFE tiene un mercado entre jugadores con dinero real (fase 2), por lo que el juego es solo para mayores de 18 años. Confirma tu fecha de nacimiento para jugar.',
+    age_confirm: 'Tengo 18 años o más - Entrar', age_error_empty: 'Ingresa tu fecha de nacimiento.', age_error_bad: 'Esa fecha no parece correcta. Inténtalo de nuevo.',
+    age_blocked: 'Lo sentimos, MATCHLIFE es solo para jugadores de 18 años o más. Aún no puedes jugar. ¡Gracias por tu comprensión! 🍓', age_ok: '✅ Edad confirmada. ¡A divertirse!',
+    level: 'Nivel {n}', boss_tag: ' 👑 JEFE',
+    goal_collect: 'Recolecta {fruit} x{n}', goal_vase: 'Rompe 🏺 x{n}', goal_stone: 'Rompe 🪨 x{n}', goal_grass: 'Limpia toda la 🌿 hierba (x{n})', goal_ice: 'Descongela ❄ x{n}',
+    shape_full: 'Tablero cuadrado clásico', shape_corners: 'Tablero con esquinas cortadas', shape_diamond: 'Tablero de diamante', shape_plus: 'Tablero en cruz', shape_donut: 'Tablero rosca (hueco en el centro)', shape_twin: 'Tablero de dos cámaras',
+    note_stone: '🪨 Los bloques de piedra se agrietan cuando las combinaciones o explosiones los golpean', note_grass: '🌿 La hierba se extiende a una casilla nueva tras cada movimiento. ¡Límpiala rápido!',
+    note_crates: 'Cuidado: 📦 las cajas bloquean el tablero', note_ice: 'Las frutas congeladas ❄ necesitan una combinación junto a ellas',
+    intro_moves: 'Tienes {n} movimientos. ¡Completa las metas antes de que se acaben!', play_btn: '▶ Jugar (1 ❤️ si pierdes)', back: 'Volver',
+    theme_collect: '🍓 Cosecha de Frutas', theme_vase: '🏺 Rompe-Jarrones', theme_stone: '🪨 Rompe-Piedras', theme_grass: '🌿 Rescate del Jardín', theme_ice: '❄️ Hielo Profundo',
+    boss_cleared: '¡Nivel jefe superado!', level_complete: '¡Nivel completo!', out_of_moves: '¡Sin movimientos!',
+    score_label: 'Puntos', earned_token: '🎟️ ¡Ganaste un Life Token!', next_level: 'Siguiente nivel ▶', try_again: 'Intentar de nuevo ↻', back_to_trail: '🗺️ Volver al sendero',
+    out_of_lives: '¡Sin vidas!', out_of_lives_text: 'Hay jugadores vendiendo vidas ahora mismo. No esperes, sigue jugando:', wait_free: 'Esperar una vida gratis',
+    or_wait: '...o espera {t} por 1 vida gratis', purchased: '¡Comprado!',
+    guided_title: '¡Tu primer Life Token!', guided_text: 'Kenji quiere comprarlo ahora por <b class="price">$1.49</b>.<br>Te quedas con el 50%: <b class="pos">$0.74</b> · Plataforma 50%: $0.75',
+    guided_sell: 'Vender ahora', guided_keep: 'Guardar el token',
+    market_need_title: '⚡ ¿Necesitas vidas ya?', market_need_text: 'Las vidas las venden otros jugadores. Cada venta reparte 50% para el vendedor y 50% para la plataforma.',
+    sell_title: '🎟️ Vende tus Life Tokens', sell_have_before: 'Tienes', sell_have_after: 'tokens en el Banco de Vidas.',
+    list_btn: 'Publicar', singles_title: 'Vidas individuales de jugadores',
+    one_life: '❤️ 1 vida', pack_of: '❤️❤️ Paquete de {n}', from_seller: 'de {name} · ⭐ {rating}', buy_btn: 'Comprar', card_btn: '💳 Tarjeta',
+    no_packs: 'Sin paquetes por ahora.', no_singles: 'Sin vidas individuales por ahora.', life: 'vida', lives: 'vidas', cancel_btn: 'Cancelar', listing_cancelled: 'Publicación cancelada',
+    badge_BEST_VALUE: 'MEJOR VALOR', badge_BEST_PRICE: 'MEJOR PRECIO POR VIDA', opt_pack3: 'Paquete 3', opt_pack5: 'Paquete 5', opt_pack10: 'Paquete 10',
+    wallet_balance: 'Saldo de la cartera demo', total_earned: 'Total ganado:', platform_fees: 'Comisiones de la plataforma:', withdraw_btn: 'Retirar (pagos reales en la fase 2)',
+    wallet_note: 'El pago con dinero real está conectado vía Stripe en modo TEST en los paquetes del Mercado.', history: 'Historial',
+    no_tx: 'Aún no hay transacciones. ¡Supera el nivel 3 para ganar tu primer Life Token!',
+    top_players: '🏆 Mejores Jugadores', top_earners: '💸 Quiénes Más Ganan (vendiendo vidas)', your_records: '📊 Tus récords',
+    col_player: 'Jugador', col_level: 'Nivel', col_earned: 'Ganado', you: 'TÚ',
+    rec_highest: '🏔️ Nivel más alto', rec_best: '🎯 Mejor puntuación', rec_stars: '⭐ Estrellas totales', rec_earned: '💸 Total ganado vendiendo', rec_streak: '🔥 Días seguidos',
+    install_text: '📲 Instala MATCHLIFE en tu pantalla de inicio y juega con un toque', install_btn: 'Instalar',
+    install_ios_text: '📲 Instala MATCHLIFE: toca Compartir ⬆️ y luego "Añadir a pantalla de inicio"', install_gotit: 'Entendido',
+    install_manual: 'Para instalar: toca Compartir ⬆️ y luego "Añadir a pantalla de inicio"',
+    name_prompt: 'Elige tu nombre de jugador para el ranking:', name_prefix: 'Jugador',
+    stripe_success: '💳 ¡Pago de Stripe recibido! Tus vidas se están acreditando por el webhook...', stripe_cancelled: 'Compra cancelada. No se hizo ningún cargo.',
+    no_hammers: 'Sin martillos', hammer_hint: '🔨 Toca cualquier casilla para aplastarla', no_shuffles: 'Sin mezclas', shuffled_toast: '🔀 ¡Mezclado!',
+    no_moves_booster: 'Sin potenciadores de +5', moves_added: '➕ ¡5 movimientos añadidos!',
+    another_player: 'Otro jugador', stripe_offline: '💳 El pago con tarjeta necesita el sitio publicado en Netlify (Stripe TEST). Usa la cartera demo aquí.', listing_sold: '💰 ¡Una de tus publicaciones se vendió! Revisa tu cartera.', buyer_soon: ' Un comprador llegará pronto (demo).',
+    msg_level_started: 'Nivel iniciado', msg_no_lives: 'Sin vidas', msg_level_failed: 'Nivel perdido: 1 vida gastada',
+    msg_token_earned: '¡Ganaste un Life Token!', msg_boss_token: 'Jefe superado: +1 Life Token', msg_level_complete: 'Nivel completo',
+    msg_no_tokens: 'Sin tokens en el Banco de Vidas', msg_lives_full: 'Vidas llenas', msg_token_converted: 'Token convertido en una vida',
+    msg_invalid_pack: 'Tamaño de paquete no válido', msg_not_enough_tokens: 'Tokens insuficientes', msg_listed: '{n} publicado(s) para la venta',
+    msg_listing_not_found: 'Publicación no encontrada', msg_listing_cancelled: 'Publicación cancelada, tokens devueltos', msg_listing_gone: 'La publicación ya no está disponible',
+    msg_not_enough_balance: 'Saldo demo insuficiente', msg_purchase_complete: 'Compra completada',
+    msg_guided_used: 'Venta guiada ya utilizada', msg_first_sale: '¡Primera venta completada! ¡$0.74 ya está en tu cartera!',
+    msg_quest_claimed: 'Misión diaria ya reclamada', msg_quest_need: 'Gana 3 niveles hoy para reclamar el token de la misión', msg_quest_done: 'Misión diaria: +1 Life Token',
+    msg_referral: 'Bono por referido: +1 Life Token', msg_no_boosters: 'Sin potenciadores', msg_booster_used: 'Potenciador usado', msg_unknown: 'Acción desconocida',
+    tx_first_boss: 'Life Token: primer jefe (nivel 3)', tx_boss: 'Life Token: jefe del nivel {n}', tx_convert: 'Convirtió 1 Life Token en una vida',
+    tx_sold: 'Vendió {qty} {word}: te quedaste con el 50% ({share}), plataforma 50% ({fee})', tx_bought: 'Compró {qty} de {seller} (vendedor 50% {share} / plataforma 50% {fee})',
+    tx_first_sale: 'Primera venta a Kenji: te quedaste con el 50% ({share}), plataforma 50% ({fee})', tx_quest: 'Misión diaria completa: +1 Life Token',
+    tx_referral: 'Un amigo se unió con tu código y llegó al nivel 5: +1 Life Token',
+  },
+};
+let LANG = (() => {
+  const saved = localStorage.getItem('ml_lang');
+  if (saved && I18N[saved]) return saved;
+  const l = (navigator.language || 'en').toLowerCase();
+  return l.startsWith('pt') ? 'pt' : l.startsWith('es') ? 'es' : 'en';
+})();
+function t(key, vars) {
+  let s = (I18N[LANG] && I18N[LANG][key]) ?? I18N.en[key] ?? key;
+  if (vars) for (const k of Object.keys(vars)) s = s.replaceAll('{' + k + '}', String(vars[k]));
+  return s;
+}
+function themeName(cfg) {
+  if (!cfg) return '';
+  if (cfg.themeKey) return t('theme_' + cfg.themeKey);
+  return cfg.goals.map((g) => t('theme_' + g.kind)).join(' + ');
+}
+function applyI18n() {
+  document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : LANG;
+  $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  $$('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
+  $$('#langSwitch button').forEach((b) => b.classList.toggle('active', b.dataset.lang === LANG));
+}
+function setLang(l) {
+  if (!I18N[l]) return;
+  LANG = l; localStorage.setItem('ml_lang', l);
+  applyI18n();
+  if (typeof App !== 'undefined' && App.state) App.refresh(true);
+  if (typeof Game !== 'undefined' && Game.active) Game.render();
 }
 
 /* ============================== AUDIO (WebAudio synth) ============================== */
@@ -359,12 +614,12 @@ const API = {
   base: '/.netlify/functions',
   online: null,
   playerId: localStorage.getItem('ml_playerId'),
-  playerName: localStorage.getItem('ml_playerName') || 'You',
+  playerName: localStorage.getItem('ml_playerName') || 'Player',
   init() {
     if (!this.playerId) { this.playerId = uuid(); localStorage.setItem('ml_playerId', this.playerId); }
     if (!localStorage.getItem('ml_playerName')) {
-      const n = prompt('Pick your player name for the rankings:', 'Player' + Math.floor(Math.random() * 900 + 100));
-      this.playerName = (n || 'Player').slice(0, 18);
+      const n = prompt(t('name_prompt'), t('name_prefix') + Math.floor(Math.random() * 900 + 100));
+      this.playerName = (n || t('name_prefix')).slice(0, 18);
       localStorage.setItem('ml_playerName', this.playerName);
     }
   },
@@ -457,7 +712,7 @@ const LocalSim = {
   },
   getState(id, name) {
     const s = this.player(id, name);
-    const listings = [...this.botListings(), ...s.listings.map((l) => ({ ...l, sellerName: 'Another player', sellerRating: 5.0, isBot: false }))];
+    const listings = [...this.botListings(), ...s.listings.map((l) => ({ ...l, sellerName: t('another_player'), sellerRating: 5.0, isBot: false }))];
     return Promise.resolve({
       player: {
         id: s.id, name: s.name, lives: s.lives, livesCap: s.livesCap, nextLifeAt: s.nextLifeAt,
@@ -475,14 +730,14 @@ const LocalSim = {
     const done = (message) => { this.save(s); return Promise.resolve({ ok: true, message }); };
     const fail = (message) => Promise.reject(new Error(message));
     switch (action) {
-      case 'startLevel': return s.lives > 0 ? done('Level started') : fail('No lives left');
+      case 'startLevel': return s.lives > 0 ? done(t('msg_level_started')) : fail(t('msg_no_lives'));
       case 'finishLevel': {
         if (!p.won) {
           s.lives = Math.max(0, s.lives - 1);
           if (s.lives < s.livesCap && !s.nextLifeAt) {
             s.nextLifeAt = new Date(Date.now() + [30, 45, 60][Math.min(s.regensToday, 2)] * 60000).toISOString();
           }
-          return done('Level failed: 1 life spent');
+          return done(t('msg_level_failed'));
         }
         s.highestLevel = Math.max(s.highestLevel, p.level);
         s.bestScore = Math.max(s.bestScore, p.score || 0);
@@ -493,28 +748,28 @@ const LocalSim = {
         }
         if (p.level === 3 && !s.earlyTokenDone) {
           s.earlyTokenDone = true; s.tokens++;
-          this.tx(s, { kind: 'token_grant', description: 'Life Token: first boss level (level 3)', tokensDelta: 1 });
-          return done('You earned a Life Token!');
+          this.tx(s, { kind: 'token_grant', description: t('tx_first_boss'), tokensDelta: 1 });
+          return done(t('msg_token_earned'));
         }
         if (p.level % 5 === 0) {
           s.tokens++;
-          this.tx(s, { kind: 'token_grant', description: `Life Token: boss level ${p.level}`, tokensDelta: 1 });
-          return done('Boss cleared: +1 Life Token');
+          this.tx(s, { kind: 'token_grant', description: t('tx_boss', { n: p.level }), tokensDelta: 1 });
+          return done(t('msg_boss_token'));
         }
-        return done('Level complete');
+        return done(t('msg_level_complete'));
       }
       case 'convertToken': {
-        if (s.tokens <= 0) return fail('No tokens in the Life Bank');
-        if (s.lives >= s.livesCap) return fail('Lives are full');
+        if (s.tokens <= 0) return fail(t('msg_no_tokens'));
+        if (s.lives >= s.livesCap) return fail(t('msg_lives_full'));
         s.tokens--; s.lives++; if (s.lives >= s.livesCap) s.nextLifeAt = null;
-        this.tx(s, { kind: 'token_convert', description: 'Converted 1 Life Token into a life', livesDelta: 1, tokensDelta: -1 });
-        return done('Token converted into a life');
+        this.tx(s, { kind: 'token_convert', description: t('tx_convert'), livesDelta: 1, tokensDelta: -1 });
+        return done(t('msg_token_converted'));
       }
       case 'listTokens': {
         const pack = this.PACKS.find((x) => x.quantity === Number(p.quantity));
-        if (!pack) return fail('Invalid pack size');
+        if (!pack) return fail(t('msg_invalid_pack'));
         const price = Number(p.priceCents) || pack.priceCents;
-        if (s.tokens < pack.quantity) return fail('Not enough tokens');
+        if (s.tokens < pack.quantity) return fail(t('msg_not_enough_tokens'));
         s.tokens -= pack.quantity;
         s.listings.push({ id: 'mine-' + Date.now(), quantity: pack.quantity, priceCents: price });
         setTimeout(() => { // simulated bot buyer
@@ -524,54 +779,54 @@ const LocalSim = {
           st.listings.splice(idx, 1);
           const share = Math.floor(price / 2), fee = price - share;
           st.walletCents += share; st.earnedCents += share; st.platformFeesCents += fee;
-          this.tx(st, { kind: 'sell', description: `Sold ${pack.quantity} ${pack.quantity === 1 ? 'life' : 'lives'}: you kept 50% (${money(share)}), platform 50% (${money(fee)})`, amountCents: share, sellerShareCents: share, platformShareCents: fee });
+          this.tx(st, { kind: 'sell', description: t('tx_sold', { qty: pack.quantity, word: pack.quantity === 1 ? t('life') : t('lives'), share: money(share), fee: money(fee) }), amountCents: share, sellerShareCents: share, platformShareCents: fee });
           this.save(st); if (window.refreshState) window.refreshState(true);
         }, 45000);
-        return done(`Listed ${pack.quantity} for sale`);
+        return done(t('msg_listed', { n: pack.quantity }));
       }
       case 'cancelListing': {
         const i = s.listings.findIndex((l) => l.id === p.listingId);
-        if (i < 0) return fail('Listing not found');
+        if (i < 0) return fail(t('msg_listing_not_found'));
         s.tokens += s.listings[i].quantity; s.listings.splice(i, 1);
-        return done('Listing cancelled, tokens returned');
+        return done(t('msg_listing_cancelled'));
       }
       case 'buyWithWallet': {
         const listing = this.botListings().find((l) => l.id === p.listingId);
-        if (!listing) return fail('Listing no longer available');
-        if (s.walletCents < listing.priceCents) return fail('Not enough demo wallet balance');
+        if (!listing) return fail(t('msg_listing_gone'));
+        if (s.walletCents < listing.priceCents) return fail(t('msg_not_enough_balance'));
         const share = Math.floor(listing.priceCents / 2), fee = listing.priceCents - share;
         s.walletCents -= listing.priceCents; s.platformFeesCents += fee;
         const c = this.credit(s, listing.quantity);
-        this.tx(s, { kind: 'buy', description: `Bought ${listing.quantity} from ${listing.sellerName} (seller 50% ${money(share)} / platform 50% ${money(fee)})`, amountCents: -listing.priceCents, sellerShareCents: share, platformShareCents: fee, ...c });
-        return done('Purchase complete');
+        this.tx(s, { kind: 'buy', description: t('tx_bought', { qty: listing.quantity, seller: listing.sellerName === 'Another player' ? t('another_player') : listing.sellerName, share: money(share), fee: money(fee) }), amountCents: -listing.priceCents, sellerShareCents: share, platformShareCents: fee, ...c });
+        return done(t('msg_purchase_complete'));
       }
       case 'guidedSale': {
-        if (s.guidedSaleDone) return fail('Guided sale already used');
-        if (s.tokens <= 0) return fail('No tokens to sell');
+        if (s.guidedSaleDone) return fail(t('msg_guided_used'));
+        if (s.tokens <= 0) return fail(t('msg_no_tokens'));
         const share = 74, fee = 75;
         s.tokens--; s.walletCents += share; s.earnedCents += share; s.platformFeesCents += fee; s.guidedSaleDone = true;
-        this.tx(s, { kind: 'sell', description: `First sale to Kenji: you kept 50% (${money(share)}), platform 50% (${money(fee)})`, amountCents: share, sellerShareCents: share, platformShareCents: fee, tokensDelta: -1 });
-        return done('First sale complete!');
+        this.tx(s, { kind: 'sell', description: t('tx_first_sale', { share: money(share), fee: money(fee) }), amountCents: share, sellerShareCents: share, platformShareCents: fee, tokensDelta: -1 });
+        return done(t('msg_first_sale'));
       }
       case 'claimQuest': {
         if (s.questDay !== today) { s.questDay = today; s.questDone = false; }
-        if (s.questDone) return fail('Daily quest already claimed');
-        if (Number(p.levelsWonToday || 0) < 3) return fail('Win 3 levels today to claim the quest token');
+        if (s.questDone) return fail(t('msg_quest_claimed'));
+        if (Number(p.levelsWonToday || 0) < 3) return fail(t('msg_quest_need'));
         s.questDone = true; s.tokens++;
-        this.tx(s, { kind: 'quest', description: 'Daily quest complete: +1 Life Token', tokensDelta: 1 });
-        return done('Daily quest: +1 Life Token');
+        this.tx(s, { kind: 'quest', description: t('tx_quest'), tokensDelta: 1 });
+        return done(t('msg_quest_done'));
       }
       case 'simulateReferral': {
         s.referrals++; s.tokens++;
-        this.tx(s, { kind: 'referral', description: 'A friend joined with your code and reached level 5: +1 Life Token', tokensDelta: 1 });
-        return done('Referral bonus: +1 Life Token');
+        this.tx(s, { kind: 'referral', description: t('tx_referral'), tokensDelta: 1 });
+        return done(t('msg_referral'));
       }
       case 'useBooster': {
-        if (!s.boosters || (s.boosters[p.booster] || 0) <= 0) return fail('No boosters left');
-        s.boosters[p.booster]--; return done('Booster used');
+        if (!s.boosters || (s.boosters[p.booster] || 0) <= 0) return fail(t('msg_no_boosters'));
+        s.boosters[p.booster]--; return done(t('msg_booster_used'));
       }
     }
-    return fail('Unknown action');
+    return fail(t('msg_unknown'));
   },
 };
 
@@ -579,52 +834,138 @@ const LocalSim = {
 const FRUITS = ['🍓', '🍎', '🍊', '🍋', '🍇', '🍉'];
 const SIZE = 8;
 
+/* Board shapes: '#' = playable tile, '.' = hole (empty space, blocks gravity/matches) */
+const SHAPES = {
+  full:    ['########', '########', '########', '########', '########', '########', '########', '########'],
+  corners: ['..####..', '..####..', '########', '########', '########', '########', '..####..', '..####..'],
+  diamond: ['...##...', '..####..', '.######.', '########', '########', '.######.', '..####..', '...##...'],
+  plus:    ['...##...', '...##...', '...##...', '########', '########', '...##...', '...##...', '...##...'],
+  donut:   ['########', '########', '########', '###..###', '###..###', '########', '########', '########'],
+  twin:    ['###..###', '###..###', '###..###', '###..###', '###..###', '###..###', '########', '########'],
+};
+const SHAPE_LABEL = { full: 'Classic square board', corners: 'Cut corners board', diamond: 'Diamond board', plus: 'Cross board', donut: 'Donut board (hole in the middle)', twin: 'Twin chambers board' };
+const MIX_SHAPES = ['corners', 'diamond', 'plus', 'donut', 'twin', 'full'];
+const KIND_CYCLE = ['collect', 'vase', 'stone', 'grass', 'ice'];
+
 function levelConfig(level) {
-  const types = Math.min(4 + Math.floor((level - 1) / 4), 6);
-  const moves = Math.max(16, 28 - Math.floor(level / 2));
-  const goals = [];
-  const fruitA = (level * 7) % types, fruitB = (level * 3 + 1) % types;
-  goals.push({ kind: 'collect', fruit: fruitA, need: 10 + level * 2, have: 0 });
-  if (level >= 2) goals.push({ kind: 'vase', need: Math.min(3 + Math.floor(level / 2), 10), have: 0 });
-  if (level >= 4) goals.push({ kind: 'collect', fruit: fruitB === fruitA ? (fruitA + 1) % types : fruitB, need: 8 + level, have: 0 });
-  const vases = level >= 2 ? Math.min(3 + Math.floor(level / 2), 10) : 0;
-  const crates = level >= 6 ? Math.min(level - 4, 8) : 0;
-  const iced = level >= 10 ? Math.min(level - 6, 10) : 0;
-  return { types, moves, goals, vases, crates, iced, boss: level % 5 === 0 };
+  const boss = level % 5 === 0;
+  let name, themeKey = null, shape, types, moves, goals = [], vases = 0, crates = 0, iced = 0, stones = 0, grassTiles = 0;
+  const fruitA = (level * 7) % 6, fruitB = (level * 3 + 1) % 6;
+  const collect = (fruit, need) => goals.push({ kind: 'collect', fruit: fruit % types, need, have: 0 });
+  if (level === 1) {           // Fruit Harvest: gentle intro, collect only
+    name = '🍓 Fruit Harvest'; themeKey = 'collect'; shape = 'full'; types = 4; moves = 26;
+    collect(fruitA, 12);
+  } else if (level === 2) {    // Vase Smash
+    name = '🏺 Vase Smash'; themeKey = 'vase'; shape = 'full'; types = 4; moves = 26;
+    vases = 5; goals.push({ kind: 'vase', need: vases, have: 0 }); collect(fruitA, 10);
+  } else if (level === 3) {    // Stone Breaker: barriers debut
+    name = '🪨 Stone Breaker'; themeKey = 'stone'; shape = 'corners'; types = 5; moves = 29;
+    stones = 5; goals.push({ kind: 'stone', need: stones, have: 0 }); collect(fruitA, 10);
+  } else if (level === 4) {    // Garden Rescue: spreading grass debut
+    name = '🌿 Garden Rescue'; themeKey = 'grass'; shape = 'donut'; types = 5; moves = 31;
+    grassTiles = 14; goals.push({ kind: 'grass', need: grassTiles, have: 0 }); collect(fruitA, 10);
+  } else if (level === 5) {    // Deep Freeze: ice debut (boss)
+    name = '❄️ Deep Freeze'; themeKey = 'ice'; shape = 'diamond'; types = 5; moves = 27;
+    iced = 8; goals.push({ kind: 'ice', need: iced, have: 0 }); collect(fruitA, 10);
+  } else {                     // L6+: escalating mixes of 2-3 goal types, shapes rotate
+    types = level >= 11 ? 6 : 5;
+    shape = MIX_SHAPES[(level - 6) % MIX_SHAPES.length];
+    const playable = SHAPES[shape].join('').split('').filter((ch) => ch === '#').length;
+    const scale = playable / 64;
+    const kinds = [];
+    [KIND_CYCLE[level % 5], KIND_CYCLE[(level + 2) % 5], KIND_CYCLE[(level + 4) % 5]]
+      .forEach((k) => { if (!kinds.includes(k)) kinds.push(k); });
+    const nKinds = level >= 10 ? 3 : 2;
+    // Blocker/frozen/grass counts scale with the shape's playable area so small boards stay playable
+    kinds.slice(0, nKinds).forEach((k) => {
+      if (k === 'collect') collect(fruitA, Math.max(8, Math.round((10 + level) * scale)));
+      else if (k === 'vase') { vases = Math.max(3, Math.round(Math.min(4 + Math.floor(level / 2), 10) * scale)); goals.push({ kind: 'vase', need: vases, have: 0 }); }
+      else if (k === 'stone') { stones = Math.max(3, Math.round(Math.min(3 + Math.floor(level / 2), 9) * scale)); goals.push({ kind: 'stone', need: stones, have: 0 }); }
+      else if (k === 'grass') { grassTiles = Math.max(8, Math.round(Math.min(10 + level, 22) * scale)); goals.push({ kind: 'grass', need: grassTiles, have: 0 }); }
+      else if (k === 'ice') { iced = Math.max(3, Math.round(Math.min(4 + Math.floor(level / 2), 12) * scale)); goals.push({ kind: 'ice', need: iced, have: 0 }); }
+    });
+    crates = Math.round(Math.min(level - 4, 6) * scale);
+    moves = Math.max(19, 30 - Math.floor((level - 6) * 0.8))
+      + (stones ? 3 : 0) + (grassTiles ? 5 : 0) + (iced ? 2 : 0) + (goals.length >= 3 ? 2 : 0);
+    name = goals.map((g) => ({ collect: '🍓 Harvest', vase: '🏺 Vase Smash', stone: '🪨 Stone Breaker', grass: '🌿 Garden Rescue', ice: '❄️ Deep Freeze' }[g.kind])).join(' + ');
+  }
+  return { name, themeKey, shape, types, moves, goals, vases, crates, iced, stones, grassTiles, boss };
 }
 
 const Game = {
   active: false, level: 1, board: [], moves: 0, score: 0, goals: [],
   selected: null, busy: false, boosters: { hammer: 1, shuffle: 1, moves: 1 }, hammerArm: false,
-  newCell(fruit) { return { fruit, special: null, obstacle: null, hp: 0, iced: false }; },
+  mask: null, grass: null, grassLeft: 0, _pd: null,
+  newCell(fruit) { return { fruit, special: null, obstacle: null, hp: 0, iced: false, hole: false }; },
+  holeCell() { const c = this.newCell(-1); c.hole = true; return c; },
   randFruit(types) { return Math.floor(Math.random() * types); },
+  playable(r, c) { return r >= 0 && c >= 0 && r < SIZE && c < SIZE && this.mask && this.mask[r][c]; },
 
   start(level, cfg) {
     this.level = level; this.cfg = cfg;
     this.moves = cfg.moves; this.score = 0; this.goals = JSON.parse(JSON.stringify(cfg.goals));
-    this.selected = null; this.busy = false; this.hammerArm = false; this.active = true;
-    // Build board without starting matches
-    do {
-      this.board = [];
-      for (let r = 0; r < SIZE; r++) {
-        const row = [];
-        for (let c = 0; c < SIZE; c++) {
-          let f;
-          do { f = this.randFruit(cfg.types); }
-          while ((c >= 2 && row[c - 1].fruit === f && row[c - 2].fruit === f) ||
-                 (r >= 2 && this.board[r - 1][c].fruit === f && this.board[r - 2][c].fruit === f));
-          row.push(this.newCell(f));
+    this.selected = null; this.busy = false; this.hammerArm = false; this.active = true; this._pd = null;
+    const shapeDef = SHAPES[cfg.shape] || SHAPES.full;
+    this.mask = shapeDef.map((row) => row.split('').map((ch) => ch === '#'));
+    // Build + decorate, retrying until the board is fair: no starting matches,
+    // at least one legal move, and every collect-goal fruit present on the board.
+    for (let attempt = 0; attempt < 60; attempt++) {
+      this.grass = Array.from({ length: SIZE }, () => Array(SIZE).fill(false));
+      this.grassLeft = 0;
+      this.goals = JSON.parse(JSON.stringify(cfg.goals));
+      // Fill without starting matches (holes break match chains: their fruit is -1)
+      do {
+        this.board = [];
+        for (let r = 0; r < SIZE; r++) {
+          const row = [];
+          for (let c = 0; c < SIZE; c++) {
+            if (!this.mask[r][c]) { row.push(this.holeCell()); continue; }
+            let f;
+            do { f = this.randFruit(cfg.types); }
+            while ((c >= 2 && row[c - 1].fruit === f && row[c - 2].fruit === f) ||
+                   (r >= 2 && this.board[r - 1][c].fruit === f && this.board[r - 2][c].fruit === f));
+            row.push(this.newCell(f));
+          }
+          this.board.push(row);
         }
-        this.board.push(row);
+      } while (!this.hasMoves());
+      // Place obstacles / ice on random playable cells (interior preferred for blockers)
+      const spots = [], inner = [];
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (this.mask[r][c]) {
+        spots.push([r, c]);
+        if (r > 0 && r < SIZE - 1 && c > 0 && c < SIZE - 1) inner.push([r, c]);
       }
-    } while (!this.hasMoves());
-    // Place obstacles on random non-edge cells
-    const spots = [];
-    for (let r = 1; r < SIZE - 1; r++) for (let c = 1; c < SIZE - 1; c++) spots.push([r, c]);
-    const take = () => spots.splice(Math.floor(Math.random() * spots.length), 1)[0];
-    for (let i = 0; i < cfg.vases && spots.length; i++) { const [r, c] = take(); this.board[r][c].obstacle = 'vase'; this.board[r][c].hp = 2; }
-    for (let i = 0; i < cfg.crates && spots.length; i++) { const [r, c] = take(); this.board[r][c].obstacle = 'crate'; this.board[r][c].hp = 1; }
-    for (let i = 0; i < cfg.iced && spots.length; i++) { const [r, c] = take(); this.board[r][c].iced = true; }
+      const takeFrom = (arr) => arr.splice(Math.floor(Math.random() * arr.length), 1)[0];
+      const take = () => (inner.length ? takeFrom(inner) : takeFrom(spots));
+      const syncSpots = () => { // keep both pools in sync after a take
+        for (let i = spots.length - 1; i >= 0; i--) if (this.board[spots[i][0]][spots[i][1]].obstacle || this.board[spots[i][0]][spots[i][1]].iced) spots.splice(i, 1);
+        for (let i = inner.length - 1; i >= 0; i--) if (this.board[inner[i][0]][inner[i][1]].obstacle || this.board[inner[i][0]][inner[i][1]].iced) inner.splice(i, 1);
+      };
+      for (let i = 0; i < cfg.vases && (inner.length || spots.length); i++) { const [r, c] = take(); this.board[r][c].obstacle = 'vase'; this.board[r][c].hp = 2; syncSpots(); }
+      for (let i = 0; i < cfg.stones && (inner.length || spots.length); i++) { const [r, c] = take(); this.board[r][c].obstacle = 'stone'; this.board[r][c].hp = i % 3 === 2 ? 1 : 2; syncSpots(); }
+      for (let i = 0; i < cfg.crates && (inner.length || spots.length); i++) { const [r, c] = take(); this.board[r][c].obstacle = 'crate'; this.board[r][c].hp = 1; syncSpots(); }
+      for (let i = 0; i < cfg.iced && (inner.length || spots.length); i++) { const [r, c] = take(); this.board[r][c].iced = true; syncSpots(); }
+      // Grass sits on tiles (separate grid): fruit stays on top, any playable cell is fair game
+      const gspots = [];
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++)
+        if (this.mask[r][c] && !this.board[r][c].obstacle) gspots.push([r, c]);
+      for (let i = 0; i < cfg.grassTiles && gspots.length; i++) {
+        const [r, c] = takeFrom(gspots);
+        if (!this.grass[r][c]) { this.grass[r][c] = true; this.grassLeft++; }
+      }
+      // Sync board-dependent goal needs to what actually got placed (small shapes place fewer)
+      const count = (fn) => { let n = 0; for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (fn(this.board[r][c], r, c)) n++; return n; };
+      this.goals.forEach((g) => {
+        if (g.kind === 'vase') g.need = count((cell) => cell.obstacle === 'vase');
+        if (g.kind === 'stone') g.need = count((cell) => cell.obstacle === 'stone');
+        if (g.kind === 'ice') g.need = count((cell) => cell.iced);
+        if (g.kind === 'grass') g.need = this.grassLeft;
+      });
+      const collectOk = this.goals.every((g) => g.kind !== 'collect' ||
+        count((cell) => !cell.hole && !cell.obstacle && cell.fruit === g.fruit) > 0);
+      if (this.hasMoves() && collectOk) break;
+      if (attempt === 59) this.shuffleBoard(); // last resort: accept a shuffled board
+    }
     this.render();
   },
 
@@ -635,26 +976,56 @@ const Game = {
     for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
       const cell = this.board[r][c];
       const d = document.createElement('div');
-      d.className = 'cell' + (cell.obstacle ? ' obstacle' : '') + (cell.iced ? ' iced' : '') + (cell.special ? ' special' : '');
       d.dataset.r = r; d.dataset.c = c;
-      if (cell.obstacle === 'vase') d.textContent = cell.hp === 2 ? '🏺' : '🏺';
+      if (cell.hole) { d.className = 'cell hole'; b.appendChild(d); continue; }
+      const onGrass = this.grass && this.grass[r][c];
+      d.className = 'cell' + (cell.obstacle ? ' obstacle' : '') + (cell.obstacle === 'stone' ? ' stone' : '') +
+        (cell.obstacle === 'stone' && cell.hp === 1 ? ' cracked' : '') +
+        (onGrass ? ' grass' : '') + (cell.iced ? ' iced' : '') + (cell.special ? ' special' : '');
+      if (cell.obstacle === 'vase') d.textContent = '🏺';
       else if (cell.obstacle === 'crate') d.textContent = '📦';
+      else if (cell.obstacle === 'stone') d.textContent = '🪨';
       else d.textContent = cell.special === 'colorbomb' ? '🌈' :
         cell.special === 'bomb' ? '💣' :
         cell.special === 'rocket-h' ? '🚀' :
         cell.special === 'rocket-v' ? '🚀' : FRUITS[cell.fruit];
       if (cell.obstacle && cell.hp > 1) { const hp = document.createElement('span'); hp.className = 'hp'; hp.textContent = cell.hp; d.appendChild(hp); }
+      if (onGrass) { const gm = document.createElement('span'); gm.className = 'gmark'; gm.textContent = '🌿'; d.appendChild(gm); }
       if (this.selected && this.selected[0] === r && this.selected[1] === c) d.classList.add('sel');
-      d.addEventListener('pointerdown', (e) => { e.preventDefault(); this.tap(r, c); });
+      // Drag/swipe: pointerdown starts tracking; a >24px move swaps; a plain release is a tap
+      d.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        this._pd = { r, c, x: e.clientX, y: e.clientY, id: e.pointerId, fired: false };
+        try { d.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      d.addEventListener('pointermove', (e) => {
+        const p = this._pd;
+        if (!p || p.fired || p.id !== e.pointerId) return;
+        const dx = e.clientX - p.x, dy = e.clientY - p.y;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) <= 24) return;
+        p.fired = true;
+        const horiz = Math.abs(dx) >= Math.abs(dy);
+        const nr = p.r + (horiz ? 0 : Math.sign(dy)), nc = p.c + (horiz ? Math.sign(dx) : 0);
+        this.dragTo(p.r, p.c, nr, nc);
+      });
+      d.addEventListener('pointerup', (e) => {
+        const p = this._pd; this._pd = null;
+        if (p && !p.fired && p.id === e.pointerId) this.tap(r, c);
+      });
+      d.addEventListener('pointercancel', () => { this._pd = null; });
       b.appendChild(d);
     }
-    $('#movesBar').textContent = 'Moves: ' + this.moves;
-    $('#scoreBar').textContent = 'Score: ' + this.score;
+    $('#movesBar').textContent = t('moves', { n: this.moves });
+    $('#scoreBar').textContent = t('score', { n: this.score });
     const g = $('#goals'); g.innerHTML = '';
+    const themeEl = document.createElement('span');
+    themeEl.className = 'goal'; themeEl.textContent = this.cfg ? themeName(this.cfg) : '';
+    g.appendChild(themeEl);
+    const icon = { collect: null, vase: '🏺', stone: '🪨', grass: '🌿', ice: '❄' };
     this.goals.forEach((goal) => {
       const el = document.createElement('span');
       el.className = 'goal' + (goal.have >= goal.need ? ' done' : '');
-      el.textContent = goal.kind === 'collect' ? `${FRUITS[goal.fruit]} ${goal.have}/${goal.need}` : `🏺 ${goal.have}/${goal.need}`;
+      el.textContent = goal.kind === 'collect' ? `${FRUITS[goal.fruit]} ${goal.have}/${goal.need}` : `${icon[goal.kind]} ${goal.have}/${goal.need}`;
       g.appendChild(el);
     });
     $('#bHammer').textContent = this.boosters.hammer;
@@ -662,11 +1033,22 @@ const Game = {
     $('#bMoves').textContent = this.boosters.moves;
   },
 
+  // A drag reuses the exact tap-tap swap validation: select the origin, then "tap" the neighbor
+  dragTo(r, c, nr, nc) {
+    if (!this.active || this.busy || this.hammerArm) return;
+    if (nr < 0 || nc < 0 || nr >= SIZE || nc >= SIZE) return;
+    const A = this.board[r][c], B = this.board[nr][nc];
+    if (!A || !B || A.hole || B.hole || A.obstacle || B.obstacle) return;
+    this.selected = [r, c];
+    this.tap(nr, nc);
+  },
+
   async tap(r, c) {
     AudioFX.ensure(); AudioFX.musicStart();
     if (!this.active || this.busy) return;
     if (this.hammerArm) { this.hammerArm = false; await this.useHammer(r, c); return; }
     const cell = this.board[r][c];
+    if (!cell || cell.hole) return;
     if (cell.special === 'colorbomb' && this.selected) { /* handled by swap below */ }
     if (!this.selected) {
       if (cell.obstacle) return;
@@ -685,7 +1067,7 @@ const Game = {
 
   async trySwap(r1, c1, r2, c2) {
     const A = this.board[r1][c1], B = this.board[r2][c2];
-    if (A.obstacle || B.obstacle) { AudioFX.bad(); return; }
+    if (A.hole || B.hole || A.obstacle || B.obstacle) { AudioFX.bad(); return; }
     this.busy = true;
     AudioFX.swap();
     // Special + special combos
@@ -717,26 +1099,28 @@ const Game = {
 
   wait(ms) { return new Promise((res) => setTimeout(res, ms)); },
 
+  matchable(r, c) {
+    if (r < 0 || c < 0 || r >= SIZE || c >= SIZE) return false;
+    const cell = this.board[r][c];
+    return !!cell && !cell.hole && !cell.obstacle && !cell.iced && cell.fruit >= 0;
+  },
+
   findMatches() {
     const groups = [];
-    // rows
+    // rows: holes / obstacles / ice break a run
     for (let r = 0; r < SIZE; r++) {
-      let run = [0];
-      for (let c = 1; c <= SIZE; c++) {
-        const same = c < SIZE && !this.board[r][c].obstacle && !this.board[r][run[0]].obstacle &&
-          this.board[r][c].fruit === this.board[r][run[0]].fruit && !this.board[r][c].iced && !this.board[r][run[0]].iced;
-        if (same) run.push(c);
-        else { if (run.length >= 3) groups.push({ cells: run.map((cc) => [r, cc]), dir: 'h' }); run = [c]; }
+      let run = [];
+      for (let c = 0; c <= SIZE; c++) {
+        if (c < SIZE && this.matchable(r, c) && (run.length === 0 || this.board[r][run[0]].fruit === this.board[r][c].fruit)) run.push(c);
+        else { if (run.length >= 3) groups.push({ cells: run.map((cc) => [r, cc]), dir: 'h' }); run = (c < SIZE && this.matchable(r, c)) ? [c] : []; }
       }
     }
     // cols
     for (let c = 0; c < SIZE; c++) {
-      let run = [0];
-      for (let r = 1; r <= SIZE; r++) {
-        const same = r < SIZE && !this.board[r][c].obstacle && !this.board[run[0]][c].obstacle &&
-          this.board[r][c].fruit === this.board[run[0]][c].fruit && !this.board[r][c].iced && !this.board[run[0]][c].iced;
-        if (same) run.push(r);
-        else { if (run.length >= 3) groups.push({ cells: run.map((rr) => [rr, c]), dir: 'v' }); run = [r]; }
+      let run = [];
+      for (let r = 0; r <= SIZE; r++) {
+        if (r < SIZE && this.matchable(r, c) && (run.length === 0 || this.board[run[0]][c].fruit === this.board[r][c].fruit)) run.push(r);
+        else { if (run.length >= 3) groups.push({ cells: run.map((rr) => [rr, c]), dir: 'v' }); run = (r < SIZE && this.matchable(r, c)) ? [r] : []; }
       }
     }
     return { groups };
@@ -774,6 +1158,7 @@ const Game = {
         if (cell.special === 'rocket-h' || cell.special === 'rocket-v') await this.fireRocket(r, c, cell.special, toClear);
         if (cell.special === 'bomb') await this.fireBomb(r, c, toClear);
         clearedFruits.push(cell.fruit);
+        this.clearGrassAt(r, c);
         this.damageNeighbors(r, c);
         this.board[r][c] = this.newCell(-1);
         this.score += 10 * combo;
@@ -805,20 +1190,60 @@ const Game = {
     this.goals.forEach((g) => { if (g.kind === 'collect' && g.fruit === fruit && g.have < g.need) g.have++; });
   },
 
+  // Matching a fruit that sits on grass clears that tile's grass (counts toward the grass goal)
+  clearGrassAt(r, c) {
+    if (!this.grass || !this.grass[r][c]) return false;
+    this.grass[r][c] = false; this.grassLeft--;
+    this.goals.forEach((g) => { if (g.kind === 'grass') g.have++; });
+    return true;
+  },
+
+  // Direct hit on a barrier/obstacle cell (vase, crate, stone). Returns true when destroyed.
+  damageObstacle(r, c) {
+    const cell = this.board[r][c];
+    if (!cell || cell.hole || !cell.obstacle) return false;
+    cell.hp--; AudioFX.crack();
+    if (cell.hp > 0) return false;
+    const kind = cell.obstacle;
+    if (kind === 'vase') this.goals.forEach((g) => { if (g.kind === 'vase' && g.have < g.need) g.have++; });
+    if (kind === 'stone') this.goals.forEach((g) => { if (g.kind === 'stone' && g.have < g.need) g.have++; });
+    this.board[r][c] = this.newCell(this.randFruit(this.cfg.types));
+    this.score += 50;
+    return true;
+  },
+
   damageNeighbors(r, c) {
     [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
       const nr = r + dr, nc = c + dc;
       if (nr < 0 || nc < 0 || nr >= SIZE || nc >= SIZE) return;
       const cell = this.board[nr][nc];
-      if (cell.obstacle) {
-        cell.hp--; AudioFX.crack();
-        if (cell.hp <= 0) {
-          if (cell.obstacle === 'vase') this.goals.forEach((g) => { if (g.kind === 'vase' && g.have < g.need) g.have++; });
-          this.board[nr][nc] = this.newCell(this.randFruit(this.cfg.types));
-          this.score += 50;
-        }
-      } else if (cell.iced) { cell.iced = false; }
+      if (!cell || cell.hole) return;
+      if (cell.obstacle) this.damageObstacle(nr, nc);
+      else if (cell.iced) {
+        cell.iced = false;
+        this.goals.forEach((g) => { if (g.kind === 'ice' && g.have < g.need) g.have++; });
+      }
     });
+  },
+
+  // Grass pressure: after a completed move, grass creeps onto one random free neighbor tile
+  spreadGrass() {
+    if (!this.grass || this.grassLeft <= 0) return;
+    if (!this.goals.some((g) => g.kind === 'grass')) return;
+    const cand = [];
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+      if (!this.grass[r][c]) continue;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
+        const nr = r + dr, nc = c + dc;
+        if (nr < 0 || nc < 0 || nr >= SIZE || nc >= SIZE || this.grass[nr][nc]) return;
+        const cell = this.board[nr][nc];
+        if (cell && !cell.hole && !cell.obstacle && cell.fruit >= 0) cand.push([nr, nc]);
+      });
+    }
+    if (!cand.length) return;
+    const [r, c] = cand[Math.floor(Math.random() * cand.length)];
+    this.grass[r][c] = true; this.grassLeft++;
+    this.goals.forEach((g) => { if (g.kind === 'grass') g.need++; });
   },
 
   async fireRocket(r, c, kind, extraClear) {
@@ -828,8 +1253,10 @@ const Game = {
     else for (let rr = 0; rr < SIZE; rr++) cells.push([rr, c]);
     cells.forEach(([rr, cc]) => {
       const cell = this.board[rr][cc];
-      if (!cell.obstacle && cell.fruit >= 0) { this.countCollect(cell.fruit); this.damageNeighbors(rr, cc); this.board[rr][cc] = this.newCell(-1); this.score += 10; }
-      else if (cell.obstacle) this.damageNeighbors(rr, cc);
+      if (!cell || cell.hole) return;
+      // Rockets MUST damage barriers standing in their line
+      if (cell.obstacle) { this.damageObstacle(rr, cc); return; }
+      if (cell.fruit >= 0) { this.countCollect(cell.fruit); this.clearGrassAt(rr, cc); this.damageNeighbors(rr, cc); this.board[rr][cc] = this.newCell(-1); this.score += 10; }
     });
     this.render(); await this.wait(120);
   },
@@ -840,7 +1267,10 @@ const Game = {
       const rr = r + dr, cc = c + dc;
       if (rr < 0 || cc < 0 || rr >= SIZE || cc >= SIZE) continue;
       const cell = this.board[rr][cc];
-      if (!cell.obstacle && cell.fruit >= 0) { this.countCollect(cell.fruit); this.damageNeighbors(rr, cc); this.board[rr][cc] = this.newCell(-1); this.score += 10; }
+      if (!cell || cell.hole) continue;
+      // Bombs MUST damage barriers inside their blast area
+      if (cell.obstacle) { this.damageObstacle(rr, cc); continue; }
+      if (cell.fruit >= 0) { this.countCollect(cell.fruit); this.clearGrassAt(rr, cc); this.damageNeighbors(rr, cc); this.board[rr][cc] = this.newCell(-1); this.score += 10; }
     }
     const el = $('#board'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
     this.render(); await this.wait(140);
@@ -849,22 +1279,23 @@ const Game = {
   async fireColorBomb(pos, fruit, otherSpecial) {
     AudioFX.rainbow();
     const [br, bc] = pos;
+    this.clearGrassAt(br, bc);
     this.board[br][bc] = this.newCell(-1);
     if (otherSpecial === 'colorbomb') { // double rainbow: clear everything
       for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
         const cell = this.board[r][c];
-        if (!cell.obstacle && cell.fruit >= 0) { this.countCollect(cell.fruit); this.board[r][c] = this.newCell(-1); this.score += 10; }
+        if (cell && !cell.hole && !cell.obstacle && cell.fruit >= 0) { this.countCollect(cell.fruit); this.clearGrassAt(r, c); this.board[r][c] = this.newCell(-1); this.score += 10; }
       }
     } else if (otherSpecial === 'rocket-h' || otherSpecial === 'rocket-v') {
       // turn every piece of that color into rockets and fire them
       const targets = [];
       for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++)
-        if (this.board[r][c].fruit === fruit && !this.board[r][c].obstacle) targets.push([r, c]);
+        if (!this.board[r][c].hole && this.board[r][c].fruit === fruit && !this.board[r][c].obstacle) targets.push([r, c]);
       for (const [r, c] of targets) { await this.fireRocket(r, c, Math.random() < 0.5 ? 'rocket-h' : 'rocket-v'); }
     } else {
       for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
         const cell = this.board[r][c];
-        if (!cell.obstacle && cell.fruit === fruit) { this.countCollect(fruit); this.damageNeighbors(r, c); this.board[r][c] = this.newCell(-1); this.score += 15; }
+        if (cell && !cell.hole && !cell.obstacle && cell.fruit === fruit) { this.countCollect(fruit); this.clearGrassAt(r, c); this.damageNeighbors(r, c); this.board[r][c] = this.newCell(-1); this.score += 15; }
       }
     }
     const el = $('#board'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
@@ -883,6 +1314,7 @@ const Game = {
       return;
     }
     // rocket + rocket = cross; bomb + rocket = triple line; bomb + bomb = big blast
+    this.clearGrassAt(r1, c1); this.clearGrassAt(r2, c2);
     this.board[r1][c1] = this.newCell(-1); this.board[r2][c2] = this.newCell(-1);
     await this.fireRocket(r1, c1, 'rocket-h'); await this.fireRocket(r1, c1, 'rocket-v');
     if (kinds.includes('bomb')) {
@@ -893,19 +1325,22 @@ const Game = {
   },
 
   applyGravity() {
+    // Per column segment: holes and barrier/obstacle cells split the column.
+    // Fruits fall to the bottom of THEIR segment only; fresh fruits spawn at the segment top.
     for (let c = 0; c < SIZE; c++) {
-      const stack = [];
-      for (let r = SIZE - 1; r >= 0; r--) {
-        const cell = this.board[r][c];
-        if (cell.obstacle) continue;
-        if (cell.fruit >= 0) stack.push(cell);
-      }
-      let write = SIZE - 1;
-      for (let r = SIZE - 1; r >= 0; r--) {
-        if (this.board[r][c].obstacle) { write = r - 1; continue; }
-        if (stack.length) { this.board[r][c] = stack.shift(); }
-        else this.board[r][c] = this.newCell(this.randFruit(this.cfg.types));
-        write--;
+      let segBottom = SIZE - 1;
+      for (let r = SIZE - 1; r >= -1; r--) {
+        const blocked = r < 0 || !this.mask[r][c] || !!this.board[r][c].obstacle;
+        if (!blocked) continue;
+        // segment = rows (r+1 .. segBottom)
+        const stack = [];
+        for (let rr = segBottom; rr > r; rr--) if (this.board[rr][c].fruit >= 0) stack.push(this.board[rr][c]);
+        let w = segBottom;
+        while (w > r) {
+          this.board[w][c] = stack.length ? stack.shift() : this.newCell(this.randFruit(this.cfg.types));
+          w--;
+        }
+        segBottom = r - 1;
       }
     }
     if (!this.hasMoves()) this.shuffleBoard();
@@ -915,7 +1350,7 @@ const Game = {
     const trySwap = (r1, c1, r2, c2) => {
       if (r2 >= SIZE || c2 >= SIZE) return false;
       const a = this.board[r1][c1], b = this.board[r2][c2];
-      if (a.obstacle || b.obstacle || a.iced || b.iced) return false;
+      if (!a || !b || a.hole || b.hole || a.obstacle || b.obstacle || a.iced || b.iced) return false;
       if (a.special === 'colorbomb' || b.special === 'colorbomb') return true;
       this.swapCells([r1, c1], [r2, c2]);
       const found = this.findMatches().groups.length > 0;
@@ -929,27 +1364,26 @@ const Game = {
   },
 
   shuffleBoard() {
-    const fruits = [];
+    const cells = [];
     for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++)
-      if (!this.board[r][c].obstacle) fruits.push(this.board[r][c]);
-    for (let i = fruits.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [fruits[i], fruits[j]] = [fruits[j], fruits[i]]; }
-    let i = 0;
-    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++)
-      if (!this.board[r][c].obstacle) this.board[r][c] = fruits[i++];
-    toast('🔀 No moves left: board shuffled!');
+      if (!this.board[r][c].hole && !this.board[r][c].obstacle) cells.push(this.board[r][c]);
+    for (let attempt = 0; attempt < 30; attempt++) {
+      for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
+      let i = 0;
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++)
+        if (!this.board[r][c].hole && !this.board[r][c].obstacle) this.board[r][c] = cells[i++];
+      if (this.findMatches().groups.length === 0 && this.hasMoves()) break;
+    }
+    toast(t('shuffled'));
   },
 
   async useHammer(r, c) {
-    if (this.boosters.hammer <= 0) { toast('No hammers left'); return; }
-    this.boosters.hammer--; AudioFX.blast();
+    if (this.boosters.hammer <= 0) { toast(t('no_hammers')); return; }
     const cell = this.board[r][c];
-    if (cell.obstacle) {
-      cell.hp--;
-      if (cell.hp <= 0) {
-        if (cell.obstacle === 'vase') this.goals.forEach((g) => { if (g.kind === 'vase') g.have = Math.min(g.need, g.have + 1); });
-        this.board[r][c] = this.newCell(this.randFruit(this.cfg.types));
-      }
-    } else { this.countCollect(cell.fruit); this.damageNeighbors(r, c); this.board[r][c] = this.newCell(-1); await this.settle(); }
+    if (!cell || cell.hole) return;
+    this.boosters.hammer--; AudioFX.blast();
+    if (cell.obstacle) this.damageObstacle(r, c);
+    else { this.countCollect(cell.fruit); this.clearGrassAt(r, c); this.damageNeighbors(r, c); this.board[r][c] = this.newCell(-1); await this.settle(); }
     this.render();
   },
 
@@ -957,22 +1391,23 @@ const Game = {
     AudioFX.ensure();
     if (!this.active || this.busy) return;
     if (kind === 'hammer') {
-      if (this.boosters.hammer <= 0) { toast('No hammers left'); return; }
-      this.hammerArm = true; toast('🔨 Tap any tile to smash it'); return;
+      if (this.boosters.hammer <= 0) { toast(t('no_hammers')); return; }
+      this.hammerArm = true; toast(t('hammer_hint')); return;
     }
     if (kind === 'shuffle') {
-      if (this.boosters.shuffle <= 0) { toast('No shuffles left'); return; }
-      this.boosters.shuffle--; this.shuffleBoard(); this.render(); toast('🔀 Shuffled!'); return;
+      if (this.boosters.shuffle <= 0) { toast(t('no_shuffles')); return; }
+      this.boosters.shuffle--; this.shuffleBoard(); this.render(); toast(t('shuffled_toast')); return;
     }
     if (kind === 'moves') {
-      if (this.boosters.moves <= 0) { toast('No +5 boosters left'); return; }
-      this.boosters.moves--; this.moves += 5; this.render(); toast('➕ 5 moves added!'); return;
+      if (this.boosters.moves <= 0) { toast(t('no_moves_booster')); return; }
+      this.boosters.moves--; this.moves += 5; this.render(); toast(t('moves_added')); return;
     }
   },
 
   goalsDone() { return this.goals.every((g) => g.have >= g.need); },
 
   afterMove() {
+    this.spreadGrass(); // grass creeps after every completed move, once cascades settled
     this.render();
     if (this.goalsDone()) { this.finish(true); return; }
     if (this.moves <= 0) { this.finish(false); return; }
@@ -995,11 +1430,11 @@ const Game = {
     } catch (e) { msg = e.message; }
     if (won) { AudioFX.win(); confettiBurst(); } else AudioFX.lose();
     $('#endEmoji').textContent = won ? (this.cfg.boss ? '👑' : '🎉') : '💔';
-    $('#endTitle').textContent = won ? (this.cfg.boss ? 'Boss level cleared!' : 'Level complete!') : 'Out of moves!';
+    $('#endTitle').textContent = won ? (this.cfg.boss ? t('boss_cleared') : t('level_complete')) : t('out_of_moves');
     $('#endStars').textContent = won ? '⭐'.repeat(stars) + '☆'.repeat(3 - stars) : '';
-    $('#endText').innerHTML = `Score: <b>${this.score}</b>${msg ? '<br>' + msg : ''}` +
-      (won && App.state && App.state.player.tokens > (App._tokensBefore || 0) && !App.state.player.guidedSaleDone ? '<br>🎟️ You earned a Life Token!' : '');
-    $('#endNext').textContent = won ? 'Next level ▶' : 'Try again ↻';
+    $('#endText').innerHTML = `${t('score_label')}: <b>${this.score}</b>${msg ? '<br>' + msg : ''}` +
+      (won && App.state && App.state.player.tokens > (App._tokensBefore || 0) && !App.state.player.guidedSaleDone ? '<br>' + t('earned_token') : '');
+    $('#endNext').textContent = won ? t('next_level') : t('try_again');
     openModal('#endModal');
     if (won) {
       App.levelsWonToday++;
@@ -1072,11 +1507,11 @@ const App = {
   renderNextLife() {
     const p = this.state.player;
     const el = $('#hudNextLife');
-    if (p.lives >= p.livesCap) { el.textContent = '❤️ Lives full. Go play!'; return; }
+    if (p.lives >= p.livesCap) { el.textContent = t('next_life_full'); return; }
     if (p.nextLifeAt) {
       const secs = Math.max(0, Math.floor((new Date(p.nextLifeAt) - Date.now()) / 1000));
       const mm = String(Math.floor(secs / 60)).padStart(2, '0'), ss = String(secs % 60).padStart(2, '0');
-      el.textContent = `⏳ Next free life in ${mm}:${ss} (today's waits: 30 → 45 → 60 min)`;
+      el.textContent = t('next_life_in', { t: mm + ':' + ss });
     }
   },
 
@@ -1085,7 +1520,7 @@ const App = {
     this._tick = setInterval(() => {
       if (!this.state) return;
       const p = this.state.player;
-      if (p.nextLifeAt && new Date(p.nextLifeAt) <= new Date()) { this.refresh(true); toast('❤️ A free life is ready!'); }
+      if (p.nextLifeAt && new Date(p.nextLifeAt) <= new Date()) { this.refresh(true); toast(t('free_life_ready')); }
       else this.renderNextLife();
       const t = $('#noLivesTimer');
       if ($('#noLivesModal').classList.contains('open')) this.renderNextLifeModal();
@@ -1114,24 +1549,25 @@ const App = {
     }
     // chase line + mascot
     const me = { level: p.highestLevel, stars: Object.values(p.stars).reduce((a, b) => a + b, 0), earned: p.earnedCents };
-    const board = [...RIVALS, { name: 'YOU', level: me.level, stars: me.stars, earned: me.earned }]
+    const board = [...RIVALS, { name: t('you'), level: me.level, stars: me.stars, earned: me.earned }]
       .sort((a, b) => b.level - a.level || b.stars - a.stars);
-    const pos = board.findIndex((x) => x.name === 'YOU') + 1;
+    const pos = board.findIndex((x) => x.name === t('you')) + 1;
     const above = board[pos - 2];
     $('#chaseLine').innerHTML = above
-      ? `🏆 You are <b style="color:var(--gold)">#${pos}</b> · ${Math.max(0, above.level - me.level)} levels behind ${above.name}. Catch them!`
-      : `🏆 You are <b style="color:var(--gold)">#1</b>. You are the champion! 👑`;
-    const m = MASCOTS[p.highestLevel % MASCOTS.length];
+      ? t('chase_behind', { pos, n: Math.max(0, above.level - me.level), name: above.name })
+      : t('chase_champion');
+    const mi = p.highestLevel % MASCOTS.length;
+    const m = MASCOTS[mi];
     $('#mascotFace').textContent = m.face;
-    $('#mascotTalk').textContent = `Hi! I am ${m.name}. ${m.idle}`;
+    $('#mascotTalk').textContent = t('mascot_hi', { name: m.name }) + t('mascot' + mi + '_idle');
   },
 
   renderQuest() {
-    $('#questText').textContent = `Win 3 levels today: ${Math.min(3, this.levelsWonToday)}/3`;
+    $('#questText').textContent = t('quest_text', { n: Math.min(3, this.levelsWonToday) });
     const btn = $('#claimQuestBtn');
     const done = this.state.player.questDone;
     btn.disabled = done || this.levelsWonToday < 3;
-    btn.textContent = done ? '✅ Token claimed today' : 'Claim token';
+    btn.textContent = done ? t('claimed_token') : t('claim_token');
   },
 
   renderMarket() {
@@ -1140,14 +1576,14 @@ const App = {
     const singles = s.listings.filter((l) => l.quantity === 1);
     const listingHTML = (l) => `
       <div class="listing">
-        <div><b>${l.quantity === 1 ? '❤️ 1 life' : `❤️❤️ Pack of ${l.quantity}`}</b>${l.badge ? `<span class="badge">${l.badge}</span>` : ''}
-          <div class="muted">from ${l.sellerName} · ⭐ ${l.sellerRating}</div></div>
+        <div><b>${l.quantity === 1 ? t('one_life') : t('pack_of', { n: l.quantity })}</b>${l.badge ? `<span class="badge">${t('badge_' + (l.badge === 'BEST VALUE' ? 'BEST_VALUE' : 'BEST_PRICE'))}</span>` : ''}
+          <div class="muted">${t('from_seller', { name: l.sellerName === 'Another player' ? t('another_player') : l.sellerName, rating: l.sellerRating })}</div></div>
         <div style="text-align:right"><div class="price">${money(l.priceCents)}</div>
-          <button class="buyBtn" data-buy="${l.id}">Buy</button>
-          ${l.isBot ? `<button class="buyBtn alt" data-stripe="${l.quantity}">💳 Card</button>` : ''}</div>
+          <button class="buyBtn" data-buy="${l.id}">${t('buy_btn')}</button>
+          ${l.isBot ? `<button class="buyBtn alt" data-stripe="${l.quantity}">${t('card_btn')}</button>` : ''}</div>
       </div>`;
-    $('#packList').innerHTML = packs.map(listingHTML).join('') || '<p class="muted">No packs right now.</p>';
-    $('#singleList').innerHTML = singles.map(listingHTML).join('') || '<p class="muted">No single lives right now.</p>';
+    $('#packList').innerHTML = packs.map(listingHTML).join('') || `<p class="muted">${t('no_packs')}</p>`;
+    $('#singleList').innerHTML = singles.map(listingHTML).join('') || `<p class="muted">${t('no_singles')}</p>`;
     $('#noLivesPacks').innerHTML = packs.slice(0, 3).map(listingHTML).join('');
     $$('#packList [data-buy], #singleList [data-buy], #noLivesPacks [data-buy]').forEach((b) =>
       b.addEventListener('click', () => this.buyListing(b.dataset.buy)));
@@ -1155,9 +1591,9 @@ const App = {
       b.addEventListener('click', () => this.buyStripe(Number(b.dataset.stripe))));
     const mine = $('#myListings');
     mine.innerHTML = (s.myListings || []).map((l) =>
-      `<div class="row tx"><span>📤 ${l.quantity} ${l.quantity === 1 ? 'life' : 'lives'} · ${money(l.priceCents)}</span><button class="buyBtn" data-cancel="${l.id}">Cancel</button></div>`).join('');
+      `<div class="row tx"><span>📤 ${l.quantity} ${l.quantity === 1 ? t('life') : t('lives')} · ${money(l.priceCents)}</span><button class="buyBtn" data-cancel="${l.id}">${t('cancel_btn')}</button></div>`).join('');
     $$('#myListings [data-cancel]').forEach((b) => b.addEventListener('click', async () => {
-      try { await API.action('cancelListing', { listingId: b.dataset.cancel }); toast('Listing cancelled'); this.refresh(); }
+      try { await API.action('cancelListing', { listingId: b.dataset.cancel }); toast(t('listing_cancelled')); this.refresh(); }
       catch (e) { toast('⚠️ ' + e.message); }
     }));
   },
@@ -1168,26 +1604,26 @@ const App = {
       <div class="tx"><div class="row"><span>${t.description}</span>
       <b class="${t.amountCents > 0 ? 'pos' : t.amountCents < 0 ? 'neg' : ''}">${t.amountCents ? (t.amountCents > 0 ? '+' : '') + money(t.amountCents) : ''}</b></div>
       <div class="muted">${new Date(t.createdAt).toLocaleString()}</div></div>`).join('')
-      : '<p class="muted">No transactions yet. Beat level 3 to earn your first Life Token!</p>';
+      : `<p class="muted">${t('no_tx')}</p>`;
   },
 
   renderRank() {
     const p = this.state.player;
     const myStars = Object.values(p.stars).reduce((a, b) => a + b, 0);
-    const players = [...RIVALS.map((r) => ({ ...r })), { name: 'YOU', mascot: '🦊', level: p.highestLevel, stars: myStars, earned: p.earnedCents, me: true }]
+    const players = [...RIVALS.map((r) => ({ ...r })), { name: t('you'), mascot: '🦊', level: p.highestLevel, stars: myStars, earned: p.earnedCents, me: true }]
       .sort((a, b) => b.level - a.level || b.stars - a.stars);
-    $('#rankPlayers').innerHTML = '<tr><th>#</th><th>Player</th><th>Level</th><th>⭐</th></tr>' +
+    $('#rankPlayers').innerHTML = `<tr><th>#</th><th>${t('col_player')}</th><th>${t('col_level')}</th><th>⭐</th></tr>` +
       players.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}</td><td>${r.mascot} ${r.name}</td><td>${r.level}</td><td>${r.stars}</td></tr>`).join('');
-    const earners = [...RIVALS.map((r) => ({ ...r })), { name: 'YOU', mascot: '🦊', level: p.highestLevel, stars: myStars, earned: p.earnedCents, me: true }]
+    const earners = [...RIVALS.map((r) => ({ ...r })), { name: t('you'), mascot: '🦊', level: p.highestLevel, stars: myStars, earned: p.earnedCents, me: true }]
       .sort((a, b) => b.earned - a.earned);
-    $('#rankEarners').innerHTML = '<tr><th>#</th><th>Player</th><th>Earned</th></tr>' +
+    $('#rankEarners').innerHTML = `<tr><th>#</th><th>${t('col_player')}</th><th>${t('col_earned')}</th></tr>` +
       earners.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}</td><td>${r.mascot} ${r.name}</td><td>${money(r.earned)}</td></tr>`).join('');
     $('#records').innerHTML = `
-      <div class="row tx"><span>🏔️ Highest level</span><b>${p.highestLevel}</b></div>
-      <div class="row tx"><span>🎯 Best score</span><b>${p.bestScore}</b></div>
-      <div class="row tx"><span>⭐ Total stars</span><b>${myStars}</b></div>
-      <div class="row tx"><span>💸 Total earned selling</span><b>${money(p.earnedCents)}</b></div>
-      <div class="row tx"><span>🔥 Day streak</span><b>${p.streak}</b></div>`;
+      <div class="row tx"><span>${t('rec_highest')}</span><b>${p.highestLevel}</b></div>
+      <div class="row tx"><span>${t('rec_best')}</span><b>${p.bestScore}</b></div>
+      <div class="row tx"><span>${t('rec_stars')}</span><b>${myStars}</b></div>
+      <div class="row tx"><span>${t('rec_earned')}</span><b>${money(p.earnedCents)}</b></div>
+      <div class="row tx"><span>${t('rec_streak')}</span><b>${p.streak}</b></div>`;
   },
 
   openIntro(level) {
@@ -1195,16 +1631,25 @@ const App = {
     if (p.lives <= 0) { this.showNoLives(); return; }
     this.pendingLevel = level;
     const cfg = levelConfig(level);
-    $('#introTitle').textContent = `Level ${level}${cfg.boss ? ' 👑 BOSS' : ''}`;
+    $('#introTitle').textContent = t('level', { n: level }) + (cfg.boss ? t('boss_tag') : '');
+    $('#introTheme').textContent = themeName(cfg);
+    const label = (g) => g.kind === 'collect' ? t('goal_collect', { fruit: FRUITS[g.fruit], n: g.need }) :
+      g.kind === 'vase' ? t('goal_vase', { n: g.need }) :
+      g.kind === 'stone' ? t('goal_stone', { n: g.need }) :
+      g.kind === 'grass' ? t('goal_grass', { n: g.need }) : t('goal_ice', { n: g.need });
     $('#introGoals').innerHTML = cfg.goals.map((g) =>
-      `<div class="goal" style="display:inline-block;margin:3px">${g.kind === 'collect' ? `Collect ${FRUITS[g.fruit]} x${g.need}` : `Break 🏺 x${g.need}`}</div>`).join('') +
-      (cfg.crates ? `<div class="muted">Watch out: 📦 crates block the board</div>` : '') +
-      (cfg.iced ? `<div class="muted">Frozen fruits ❄ need a match next to them</div>` : '');
-    $('#introMoves').textContent = `You have ${cfg.moves} moves. Finish the goals before they run out!`;
+      `<div class="goal" style="display:inline-block;margin:3px">${label(g)}</div>`).join('') +
+      `<div class="muted">${t('shape_' + cfg.shape)}</div>` +
+      (cfg.stones ? `<div class="muted">${t('note_stone')}</div>` : '') +
+      (cfg.grassTiles ? `<div class="muted">${t('note_grass')}</div>` : '') +
+      (cfg.crates ? `<div class="muted">${t('note_crates')}</div>` : '') +
+      (cfg.iced ? `<div class="muted">${t('note_ice')}</div>` : '');
+    $('#introMoves').textContent = t('intro_moves', { n: cfg.moves });
     openModal('#introModal');
   },
 
   async startPending() {
+    if (localStorage.getItem('ml_age_ok') !== '1') { closeModal('#introModal'); openModal('#ageModal'); return; }
     closeModal('#introModal');
     try { await API.action('startLevel', { level: this.pendingLevel }); }
     catch (e) { this.showNoLives(); return; }
@@ -1225,7 +1670,7 @@ const App = {
     const p = this.state.player;
     if (p.nextLifeAt) {
       const secs = Math.max(0, Math.floor((new Date(p.nextLifeAt) - Date.now()) / 1000));
-      $('#noLivesTimer').textContent = `...or wait ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} for 1 free life`;
+      $('#noLivesTimer').textContent = t('or_wait', { t: Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0') });
     } else $('#noLivesTimer').textContent = '';
   },
 
@@ -1233,19 +1678,19 @@ const App = {
     AudioFX.ensure(); AudioFX.coin();
     try {
       const r = await API.action('buyWithWallet', { listingId: id });
-      toast('✅ ' + (r.message || 'Purchased!'));
+      toast('✅ ' + (r.message || t('purchased')));
       closeModal('#noLivesModal');
       this.refresh();
     } catch (e) { toast('⚠️ ' + e.message); }
   },
 
   async buyStripe(quantity) {
-    if (!API.online) { toast('💳 Card checkout needs the live Netlify deployment (Stripe TEST). Use the demo wallet here.'); return; }
+    if (!API.online) { toast(t('stripe_offline')); return; }
     try { await API.checkout(quantity); }
     catch (e) { toast('⚠️ Stripe: ' + e.message); }
   },
 };
-window.refreshState = (notify) => { App.refresh(true); if (notify) toast('💰 One of your listings sold! Check your wallet.'); };
+window.refreshState = (notify) => { App.refresh(true); if (notify) toast(t('listing_sold')); };
 
 /* ============================== UI WIRING ============================== */
 function openModal(sel) { $(sel).classList.add('open'); }
@@ -1258,7 +1703,27 @@ function switchTab(tab) {
   if (tab === 'home') App.jumpToCurrent();
 }
 $$('nav.tabs button').forEach((b) => b.addEventListener('click', () => { AudioFX.ensure(); AudioFX.click(); switchTab(b.dataset.tab); }));
+$$('#langSwitch button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
 $('#startBtn').addEventListener('click', () => App.startPending());
+$('#ageConfirm').addEventListener('click', () => {
+  const v = $('#ageDob').value;
+  const err = $('#ageError');
+  if (!v) { err.textContent = t('age_error_empty'); return; }
+  const dob = new Date(v + 'T00:00:00');
+  if (isNaN(dob.getTime()) || dob > new Date()) { err.textContent = t('age_error_bad'); return; }
+  let age = new Date().getFullYear() - dob.getFullYear();
+  const now = new Date();
+  if (now < new Date(now.getFullYear(), dob.getMonth(), dob.getDate())) age--;
+  if (age >= 18) {
+    localStorage.setItem('ml_age_ok', '1');
+    err.textContent = '';
+    closeModal('#ageModal');
+    toast(t('age_ok'));
+  } else {
+    $('#ageForm').style.display = 'none';
+    $('#ageBlocked').style.display = 'block';
+  }
+});
 $('#playBtn').addEventListener('click', () => { AudioFX.ensure(); AudioFX.click(); if (App.state) App.openIntro(App.state.player.highestLevel + 1); });
 $('#introClose').addEventListener('click', () => closeModal('#introModal'));
 $('#quitBtn').addEventListener('click', () => { Game.active = false; switchTab('home'); $$('nav.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'home')); });
@@ -1270,11 +1735,11 @@ $('#endNext').addEventListener('click', () => {
 $('#endMap').addEventListener('click', () => { closeModal('#endModal'); switchTab('home'); App.refresh(); });
 $('#noLivesClose').addEventListener('click', () => closeModal('#noLivesModal'));
 $('#guidedSell').addEventListener('click', async () => {
-  try { const r = await API.action('guidedSale'); toast('💰 ' + r.message + ' $0.74 is in your wallet!'); AudioFX.coin(); }
+  try { const r = await API.action('guidedSale'); toast('💰 ' + r.message); AudioFX.coin(); }
   catch (e) { toast('⚠️ ' + e.message); }
   closeModal('#guidedModal'); App.refresh();
 });
-$('#guidedKeep').addEventListener('click', () => { closeModal('#guidedModal'); toast('🎟️ Token saved in your Life Bank'); });
+$('#guidedKeep').addEventListener('click', () => { closeModal('#guidedModal'); toast(t('token_saved')); });
 $('#claimQuestBtn').addEventListener('click', async () => {
   try { const r = await API.action('claimQuest', { levelsWonToday: App.levelsWonToday }); toast('🎟️ ' + r.message); AudioFX.coin(); }
   catch (e) { toast('⚠️ ' + e.message); }
@@ -1288,7 +1753,7 @@ $('#refBtn').addEventListener('click', async () => {
 $('#sellBtn').addEventListener('click', async () => {
   const quantity = Number($('#sellQty').value);
   const priceCents = Math.round(Number($('#sellPrice').value) * 100);
-  try { const r = await API.action('listTokens', { quantity, priceCents }); toast('📤 ' + r.message + ' A buyer will come soon (demo).'); }
+  try { const r = await API.action('listTokens', { quantity, priceCents }); toast('📤 ' + r.message + t('buyer_soon')); }
   catch (e) { toast('⚠️ ' + e.message); }
   App.refresh();
 });
@@ -1323,7 +1788,7 @@ $('#installBtn').addEventListener('click', async () => {
     await App.deferredInstall.userChoice.catch(() => {});
     App.deferredInstall = null; $('#installHint').classList.remove('show');
   } else {
-    toast('To install: tap Share ⬆️ then "Add to Home Screen"', 4200);
+    toast(t('install_manual'), 4200);
   }
 });
 $('#installClose').addEventListener('click', () => {
@@ -1335,18 +1800,22 @@ $('#installClose').addEventListener('click', () => {
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
   if (isIOS && !standalone && !localStorage.getItem('ml_install_dismissed')) {
-    $('#installText').textContent = '📲 Install MATCHLIFE: tap Share ⬆️ then "Add to Home Screen"';
-    $('#installBtn').textContent = 'Got it';
+    $('#installText').textContent = t('install_ios_text');
+    $('#installText').removeAttribute('data-i18n');
+    $('#installBtn').textContent = t('install_gotit');
+    $('#installBtn').removeAttribute('data-i18n');
     $('#installHint').classList.add('show');
   }
 })();
 
 /* ============================== BOOT ============================== */
 (function boot() {
+  applyI18n();
   API.init();
+  if (localStorage.getItem('ml_age_ok') !== '1') openModal('#ageModal');
   const params = new URLSearchParams(location.search);
-  if (params.get('checkout') === 'success') setTimeout(() => toast('💳 Stripe payment received! Your lives are being credited by the webhook...', 4500), 600);
-  if (params.get('checkout') === 'cancelled') setTimeout(() => toast('Checkout cancelled. No charge was made.'), 600);
+  if (params.get('checkout') === 'success') setTimeout(() => toast(t('stripe_success'), 4500), 600);
+  if (params.get('checkout') === 'cancelled') setTimeout(() => toast(t('stripe_cancelled')), 600);
   App.refresh();
   document.addEventListener('pointerdown', () => { AudioFX.ensure(); }, { once: true });
 })();
