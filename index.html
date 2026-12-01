@@ -75,19 +75,90 @@ main{flex:1;padding:10px;overflow-y:auto;}
 #board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:min(94vw,430px);
   background:#10102a;padding:6px;border-radius:16px;border:1px solid #2c2c55;touch-action:none;user-select:none;}
 .cell{aspect-ratio:1;border-radius:10px;background:#1d1d3d;display:flex;align-items:center;justify-content:center;
-  font-size:clamp(19px,6.4vw,30px);cursor:pointer;position:relative;transition:transform .08s;touch-action:none;}
-.cell.sel{outline:3px solid var(--gold);transform:scale(1.08);z-index:2;}
-.cell .hp{position:absolute;top:1px;right:4px;font-size:10px;color:#ffd9d9;font-weight:900;text-shadow:0 1px 2px #000;}
+  cursor:pointer;position:relative;touch-action:none;}
+.cell.sel{outline:3px solid var(--gold);z-index:2;}
+.cell.sel .tile{transform:scale(1.1);}
+.cell .hp{position:absolute;top:1px;right:4px;font-size:10px;color:#ffd9d9;font-weight:900;text-shadow:0 1px 2px #000;z-index:4;}
 .cell.obstacle{background:#2a2140;}
 .cell.hole{background:transparent;cursor:default;pointer-events:none;}
 .cell.grass{background:linear-gradient(180deg,#2e7d4f,#1f5c38);box-shadow:inset 0 0 0 2px rgba(120,255,160,.35);}
-.cell .gmark{position:absolute;bottom:0;left:2px;font-size:9px;line-height:1;pointer-events:none;}
-.cell.cracked:after{content:'✕';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  color:rgba(255,255,255,.6);font-size:.95em;font-weight:900;pointer-events:none;}
 .cell.stone{background:#3a3a46;}
-.cell.iced:after{content:'❄';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  font-size:.8em;background:rgba(150,210,255,.28);border-radius:10px;}
-.cell.special{filter:drop-shadow(0 0 6px var(--gold));}
+.cell.special .tile{filter:drop-shadow(0 0 7px var(--gold));}
+.cell.dragSrc{opacity:.35;}
+.cell.targetHint{box-shadow:inset 0 0 0 3px #fff,0 0 14px var(--gold);z-index:3;}
+.cell.hintPulse{animation:hintPulse .85s ease-in-out infinite;z-index:2;}
+@keyframes hintPulse{0%,100%{box-shadow:inset 0 0 0 2px rgba(245,197,66,.35);}50%{box-shadow:inset 0 0 0 4px var(--gold),0 0 12px rgba(245,197,66,.8);}}
+/* Drawn glossy tiles */
+.cell .tile{display:block;width:90%;height:90%;pointer-events:none;will-change:transform;}
+.cell .tile svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));}
+.cell .specOverlay{position:absolute;right:-3px;bottom:-3px;width:58%;height:58%;pointer-events:none;z-index:3;
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));}
+.cell .specOverlay svg{width:100%;height:100%;display:block;}
+.cell .specOverlay.ov-rocketH{transform:rotate(90deg);}
+.cell .iceOverlay{position:absolute;inset:0;border-radius:10px;pointer-events:none;z-index:2;}
+.cell .iceOverlay svg{width:100%;height:100%;display:block;}
+.cell .grassBlades{position:absolute;left:1px;bottom:0;width:46%;height:40%;pointer-events:none;z-index:2;}
+.cell .grassBlades svg{width:100%;height:100%;display:block;}
+/* Tile animation states (applied by render() from Game._anim/_fell/_spawned) */
+.cell.pop .tile{animation:tilePop .19s ease-in both;}
+@keyframes tilePop{0%{transform:scale(1);}35%{transform:scale(1.28);}100%{transform:scale(.1);opacity:.15;}}
+.cell.falling .tile{animation:fallIn var(--fdur,.26s) cubic-bezier(.3,.7,.4,1) both;}
+@keyframes fallIn{0%{transform:translateY(calc(var(--fall,1) * -104%));}72%{transform:translateY(0) scale(1.09,.87);}100%{transform:translateY(0) scale(1,1);}}
+.cell.spawned .tile{animation:spawnIn .24s ease-out both;}
+@keyframes spawnIn{0%{transform:translateY(-38%) scale(.3);opacity:.3;}100%{transform:translateY(0) scale(1);opacity:1;}}
+.cell.swapIn .tile{animation:swapIn .23s cubic-bezier(.34,1.45,.64,1) both;}
+@keyframes swapIn{0%{transform:translate(calc(var(--dx,0) * 104%),calc(var(--dy,0) * 104%));}100%{transform:translate(0,0);}}
+.cell.specialIn .tile{animation:specialIn .34s cubic-bezier(.34,1.56,.64,1) both;}
+@keyframes specialIn{0%{transform:scale(.2) rotate(-30deg);}100%{transform:scale(1) rotate(0);}}
+/* Board stage: fx layer, combo badge, tutorial hand, themed boards */
+.boardStage{position:relative;width:min(94vw,430px);}
+#fxLayer{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:visible;}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;border-radius:16px;}
+.particle{position:absolute;width:8px;height:8px;border-radius:50%;pointer-events:none;animation:pFly .55s ease-out both;}
+@keyframes pFly{to{transform:translate(var(--tx),var(--ty)) scale(.25);opacity:0;}}
+.floatScore{position:absolute;font-weight:900;color:#fff;text-shadow:0 2px 5px rgba(0,0,0,.75);pointer-events:none;
+  font-size:16px;transform:translate(-50%,-50%);animation:fUp .8s ease-out both;white-space:nowrap;}
+@keyframes fUp{to{transform:translate(-50%,-190%);opacity:0;}}
+#comboBadge{position:absolute;top:8px;left:50%;transform:translateX(-50%) scale(0);z-index:7;pointer-events:none;
+  background:linear-gradient(180deg,#ff77ab,var(--pink));color:#fff;font-weight:900;font-size:19px;letter-spacing:1px;
+  padding:5px 16px;border-radius:999px;border:2px solid #fff;box-shadow:0 4px 14px rgba(255,77,141,.55);}
+#comboBadge.show{animation:comboPop .28s cubic-bezier(.34,1.56,.64,1) both;}
+@keyframes comboPop{0%{transform:translateX(-50%) scale(.3);}100%{transform:translateX(-50%) scale(1);}}
+#tutHand{position:absolute;z-index:8;pointer-events:none;display:none;width:46px;height:46px;margin:-23px 0 0 -23px;}
+#tutHand .tutRing{position:absolute;inset:0;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(245,197,66,.9);
+  animation:pulse 1s infinite;background:rgba(245,197,66,.18);}
+#tutCaption{position:absolute;z-index:8;pointer-events:none;display:none;background:#fff;color:#222;font-weight:800;font-size:13px;
+  padding:5px 10px;border-radius:999px;transform:translate(-50%,-100%);white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.4);}
+#dragGhost{position:fixed;z-index:300;pointer-events:none;width:54px;height:54px;transform:translate(-50%,-58%) scale(1.14);
+  filter:drop-shadow(0 8px 9px rgba(0,0,0,.55));}
+#dragGhost svg{width:100%;height:100%;display:block;}
+#board[data-theme="collect"]{background:linear-gradient(165deg,#2b1836,#14102a);border-color:#6b4a8a;}
+#board[data-theme="vase"]{background:linear-gradient(165deg,#38200f,#17101f);border-color:#8a5a2b;}
+#board[data-theme="stone"]{background:linear-gradient(165deg,#2a2a38,#12121f);border-color:#5d5d7d;}
+#board[data-theme="grass"]{background:linear-gradient(165deg,#14351f,#0d1a24);border-color:#2e7d4f;}
+#board[data-theme="ice"]{background:linear-gradient(165deg,#17384f,#0e1626);border-color:#3d7ea6;}
+/* Goal chips with drawn icons */
+.goal .ticon{display:inline-block;width:20px;height:20px;vertical-align:-5px;margin-right:2px;}
+.goal .ticon svg{width:100%;height:100%;display:block;}
+#introGoals .ticon{display:inline-block;width:22px;height:22px;vertical-align:-6px;margin-right:2px;}
+#introGoals .ticon svg{width:100%;height:100%;display:block;}
+#introShape{display:grid;grid-template-columns:repeat(8,11px);gap:2px;justify-content:center;margin:10px auto 2px;}
+#introShape i{width:11px;height:11px;border-radius:3px;background:#2c2c55;opacity:.35;}
+#introShape i.on{background:linear-gradient(180deg,#ffd964,var(--gold));opacity:1;}
+/* Win / lose screen */
+.endStar{display:inline-block;width:40px;height:40px;margin:0 3px;animation:starIn .45s cubic-bezier(.34,1.56,.64,1) both;}
+.endStar svg{width:100%;height:100%;display:block;}
+@keyframes starIn{0%{transform:scale(0) rotate(-40deg);opacity:0;}100%{transform:scale(1) rotate(0);opacity:1;}}
+#endMascot{font-size:15px;font-weight:700;margin-top:6px;}
+#endMascot .mface{display:inline-block;font-size:30px;animation:mBounce .55s ease-in-out infinite alternate;}
+@keyframes mBounce{from{transform:translateY(0);}to{transform:translateY(-7px);}}
+#endClose{font-size:19px;font-weight:900;color:var(--gold);margin:4px 0 2px;}
+.confettiBit{position:fixed;top:-24px;z-index:200;pointer-events:none;border-radius:3px;}
+/* Garden */
+#gardenScene svg{width:100%;height:auto;display:block;border-radius:12px;}
+.gstep{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);
+  border:1px solid #3a3a6e;border-radius:14px;padding:10px;margin-bottom:8px;}
+.gstep .cost{color:var(--gold);font-weight:900;white-space:nowrap;}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 .shake{animation:shake .35s;}
 #movesBar{font-size:16px;font-weight:800;}
@@ -130,6 +201,22 @@ tr.me td{font-weight:800;color:var(--gold);}
 </style>
 </head>
 <body>
+<!-- Shared gradients for the drawn glossy tiles (referenced by every tile SVG) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <radialGradient id="gStraw" cx="35%" cy="30%" r="80%"><stop offset="0%" stop-color="#ff8fa5"/><stop offset="55%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#c21847"/></radialGradient>
+  <radialGradient id="gApple" cx="35%" cy="28%" r="82%"><stop offset="0%" stop-color="#ff9a86"/><stop offset="55%" stop-color="#f43f3f"/><stop offset="100%" stop-color="#b3122e"/></radialGradient>
+  <radialGradient id="gOrange" cx="35%" cy="30%" r="82%"><stop offset="0%" stop-color="#ffd08a"/><stop offset="55%" stop-color="#fb923c"/><stop offset="100%" stop-color="#dd6a00"/></radialGradient>
+  <radialGradient id="gLemon" cx="35%" cy="30%" r="85%"><stop offset="0%" stop-color="#fff7ae"/><stop offset="55%" stop-color="#fde047"/><stop offset="100%" stop-color="#eab308"/></radialGradient>
+  <radialGradient id="gGrape" cx="35%" cy="30%" r="82%"><stop offset="0%" stop-color="#d3a6ff"/><stop offset="55%" stop-color="#9254de"/><stop offset="100%" stop-color="#5b21b6"/></radialGradient>
+  <radialGradient id="gMelon" cx="40%" cy="30%" r="85%"><stop offset="0%" stop-color="#8bf0a4"/><stop offset="60%" stop-color="#34c759"/><stop offset="100%" stop-color="#15803d"/></radialGradient>
+  <linearGradient id="gRainbow" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff5252"/><stop offset="20%" stop-color="#ff9f43"/><stop offset="40%" stop-color="#feca57"/><stop offset="60%" stop-color="#2ed573"/><stop offset="80%" stop-color="#54a0ff"/><stop offset="100%" stop-color="#a55eea"/></linearGradient>
+  <radialGradient id="gStone" cx="38%" cy="30%" r="85%"><stop offset="0%" stop-color="#c9c9d6"/><stop offset="60%" stop-color="#83839c"/><stop offset="100%" stop-color="#4c4c61"/></radialGradient>
+  <linearGradient id="gWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0aa6e"/><stop offset="100%" stop-color="#96622e"/></linearGradient>
+  <radialGradient id="gTerra" cx="38%" cy="28%" r="85%"><stop offset="0%" stop-color="#f4b183"/><stop offset="60%" stop-color="#d97742"/><stop offset="100%" stop-color="#9a4a1f"/></radialGradient>
+  <linearGradient id="gIce" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#eafaff"/><stop offset="100%" stop-color="#8fd0ff"/></linearGradient>
+  <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe98a"/><stop offset="100%" stop-color="#f5a623"/></linearGradient>
+  <radialGradient id="gBomb" cx="35%" cy="30%" r="80%"><stop offset="0%" stop-color="#7a7a92"/><stop offset="60%" stop-color="#2c2c3e"/><stop offset="100%" stop-color="#10101c"/></radialGradient>
+</defs></svg>
 <div id="app">
   <header>
     <div class="hud">
@@ -144,6 +231,7 @@ tr.me td{font-weight:800;color:var(--gold);}
   </header>
   <nav class="tabs">
     <button data-tab="home" class="active" data-i18n="tab_trail">🗺️ Trail</button>
+    <button data-tab="garden" data-i18n="tab_garden">🌻 Garden</button>
     <button data-tab="market" data-i18n="tab_market">🛒 Market</button>
     <button data-tab="wallet" data-i18n="tab_wallet">👛 Wallet</button>
     <button data-tab="rank" data-i18n="tab_rank">🏆 Rank</button>
@@ -174,6 +262,17 @@ tr.me td{font-weight:800;color:var(--gold);}
       <div class="playbar"><button class="playBig" id="playBtn"><span data-i18n="play_level">▶ PLAY · LEVEL </span><span id="playLevel">1</span></button></div>
     </section>
 
+    <!-- GARDEN (light meta: spend earned stars on garden improvements) -->
+    <section id="screen-garden" class="screen">
+      <div class="card">
+        <h3 data-i18n="garden_title">🌻 My Garden</h3>
+        <p class="muted" style="margin:0 0 8px" data-i18n="garden_sub">Spend the stars you earn in levels to grow your garden, one improvement at a time. Just for beauty: no gameplay effect.</p>
+        <div id="gardenScene"></div>
+        <div class="row" style="margin-top:8px"><span data-i18n="garden_stars">Stars available:</span><b id="gardenStars" style="color:var(--gold)">0 ⭐</b></div>
+      </div>
+      <div id="gardenSteps"></div>
+    </section>
+
     <!-- GAME -->
     <section id="screen-game" class="screen">
       <div id="boardWrap">
@@ -182,7 +281,13 @@ tr.me td{font-weight:800;color:var(--gold);}
           <button class="btn secondary" id="quitBtn" style="width:auto;padding:7px 12px" data-i18n="quit">✕ Quit</button>
         </div>
         <div id="goals"></div>
-        <div id="board"></div>
+        <div class="boardStage">
+          <div id="board"></div>
+          <div id="fxLayer"><div id="flash"></div></div>
+          <div id="comboBadge"></div>
+          <div id="tutHand"><div class="tutRing"></div></div>
+          <div id="tutCaption" data-i18n="tut_drag">Drag to swap!</div>
+        </div>
         <div class="row" style="width:min(94vw,430px)">
           <button class="btn secondary booster" data-boost="hammer">🔨 <span id="bHammer">1</span></button>
           <button class="btn secondary booster" data-boost="shuffle">🔀 <span id="bShuffle">1</span></button>
@@ -268,6 +373,7 @@ tr.me td{font-weight:800;color:var(--gold);}
 <div class="modal" id="introModal"><div class="box">
   <h2 id="introTitle">Level 1</h2>
   <div id="introTheme" style="font-size:19px;font-weight:800;color:var(--gold);margin-bottom:6px"></div>
+  <div id="introShape"></div>
   <div id="introGoals"></div>
   <p class="muted" id="introMoves"></p>
   <button class="btn" id="startBtn" data-i18n="play_btn">▶ Play (1 ❤️ on fail)</button>
@@ -279,6 +385,8 @@ tr.me td{font-weight:800;color:var(--gold);}
   <div style="font-size:46px" id="endEmoji">🎉</div>
   <h2 id="endTitle">Level complete!</h2>
   <div class="starsBig" id="endStars"></div>
+  <div id="endClose"></div>
+  <div id="endMascot"></div>
   <p id="endText"></p>
   <button class="btn" id="endNext">Next ▶</button>
   <button class="btn secondary" id="endMap" style="margin-top:8px" data-i18n="back_to_trail">🗺️ Back to trail</button>
@@ -344,7 +452,7 @@ const I18N = {
     age_confirm: 'I am 18 or older - Enter', age_error_empty: 'Please enter your date of birth.', age_error_bad: 'That date does not look right. Try again.',
     age_blocked: 'Sorry, MATCHLIFE is only for players aged 18 and over. You cannot play this game yet. Thanks for understanding! 🍓', age_ok: '✅ Age confirmed. Have fun!',
     level: 'Level {n}', boss_tag: ' 👑 BOSS',
-    goal_collect: 'Collect {fruit} x{n}', goal_vase: 'Break 🏺 x{n}', goal_stone: 'Break 🪨 x{n}', goal_grass: 'Clear all 🌿 grass (x{n})', goal_ice: 'Thaw ❄ x{n}',
+    goal_collect: 'Collect x{n}', goal_vase: 'Break vases x{n}', goal_stone: 'Break stones x{n}', goal_grass: 'Clear all grass (x{n})', goal_ice: 'Thaw frozen fruits x{n}',
     shape_full: 'Classic square board', shape_corners: 'Cut corners board', shape_diamond: 'Diamond board', shape_plus: 'Cross board', shape_donut: 'Donut board (hole in the middle)', shape_twin: 'Twin chambers board',
     note_stone: '🪨 Stone blocks crack when matches or blasts hit them', note_grass: '🌿 Grass spreads to a new tile after every move. Clear it fast!',
     note_crates: 'Watch out: 📦 crates block the board', note_ice: 'Frozen fruits ❄ need a match next to them',
@@ -389,6 +497,18 @@ const I18N = {
     tx_sold: 'Sold {qty} {word}: you kept 50% ({share}), platform 50% ({fee})', tx_bought: 'Bought {qty} from {seller} (seller 50% {share} / platform 50% {fee})',
     tx_first_sale: 'First sale to Kenji: you kept 50% ({share}), platform 50% ({fee})', tx_quest: 'Daily quest complete: +1 Life Token',
     tx_referral: 'A friend joined with your code and reached level 5: +1 Life Token',
+    tab_garden: '🌻 Garden', combo_label: 'COMBO x{n}', tut_drag: 'Drag to swap!',
+    near_collect_one: 'So close! Just 1 more fruit to collect!', near_collect_many: 'So close! Only {n} more fruits to collect!',
+    near_vase_one: 'So close! Just 1 vase left!', near_vase_many: 'So close! Only {n} vases left!',
+    near_stone_one: 'So close! Just 1 stone left!', near_stone_many: 'So close! Only {n} stones left!',
+    near_grass_one: 'So close! Just 1 grass tile left!', near_grass_many: 'So close! Only {n} grass tiles left!',
+    near_ice_one: 'So close! Just 1 frozen fruit left!', near_ice_many: 'So close! Only {n} frozen fruits left!',
+    mascot0_win: 'Yes! Sweet combo! 🍓', mascot1_win: 'Hoppy victory! 🥕', mascot2_win: 'Panda power! 🎋',
+    garden_title: '🌻 My Garden', garden_sub: 'Spend the stars you earn in levels to grow your garden, one improvement at a time. Just for beauty: no gameplay effect.',
+    garden_stars: 'Stars available:', garden_buy: 'Add', garden_done: '✓ Planted', garden_maxed: 'Your garden is complete! 🌈',
+    garden_step_1: 'Flower patch', garden_step_2: 'Tulip corner', garden_step_3: 'Stone path', garden_step_4: 'Garden bench',
+    garden_step_5: 'Birdhouse', garden_step_6: 'Apple tree', garden_step_7: 'Pond', garden_step_8: 'Lanterns',
+    garden_step_9: 'Picket fence', garden_step_10: 'Fountain', garden_step_11: 'Treehouse', garden_step_12: 'Rainbow arch',
   },
   pt: {
     tab_trail: '🗺️ Trilha', tab_market: '🛒 Mercado', tab_wallet: '👛 Carteira', tab_rank: '🏆 Ranking',
@@ -409,7 +529,7 @@ const I18N = {
     age_confirm: 'Tenho 18 anos ou mais - Entrar', age_error_empty: 'Digite sua data de nascimento.', age_error_bad: 'Essa data não parece certa. Tente de novo.',
     age_blocked: 'Desculpe, o MATCHLIFE é só para jogadores com 18 anos ou mais. Você ainda não pode jogar. Obrigado pela compreensão! 🍓', age_ok: '✅ Idade confirmada. Bom jogo!',
     level: 'Fase {n}', boss_tag: ' 👑 CHEFÃO',
-    goal_collect: 'Colete {fruit} x{n}', goal_vase: 'Quebre 🏺 x{n}', goal_stone: 'Quebre 🪨 x{n}', goal_grass: 'Limpe toda a 🌿 grama (x{n})', goal_ice: 'Descongele ❄ x{n}',
+    goal_collect: 'Colete x{n}', goal_vase: 'Quebre vasos x{n}', goal_stone: 'Quebre pedras x{n}', goal_grass: 'Limpe toda a grama (x{n})', goal_ice: 'Descongele frutas x{n}',
     shape_full: 'Tabuleiro quadrado clássico', shape_corners: 'Tabuleiro com cantos cortados', shape_diamond: 'Tabuleiro losango', shape_plus: 'Tabuleiro em cruz', shape_donut: 'Tabuleiro rosquinha (buraco no meio)', shape_twin: 'Tabuleiro de duas câmaras',
     note_stone: '🪨 Blocos de pedra racham quando combinações ou explosões acertam eles', note_grass: '🌿 A grama se espalha para uma casa nova a cada jogada. Limpe rápido!',
     note_crates: 'Cuidado: 📦 caixas bloqueiam o tabuleiro', note_ice: 'Frutas congeladas ❄ precisam de uma combinação do lado delas',
@@ -454,6 +574,18 @@ const I18N = {
     tx_sold: 'Vendeu {qty} {word}: você ficou com 50% ({share}), plataforma 50% ({fee})', tx_bought: 'Comprou {qty} de {seller} (vendedor 50% {share} / plataforma 50% {fee})',
     tx_first_sale: 'Primeira venda para o Kenji: você ficou com 50% ({share}), plataforma 50% ({fee})', tx_quest: 'Missão do dia completa: +1 Life Token',
     tx_referral: 'Um amigo entrou com seu código e chegou à fase 5: +1 Life Token',
+    tab_garden: '🌻 Jardim', combo_label: 'COMBO x{n}', tut_drag: 'Arraste para trocar!',
+    near_collect_one: 'Por pouco! Faltou só 1 fruta para coletar!', near_collect_many: 'Por pouco! Faltaram só {n} frutas para coletar!',
+    near_vase_one: 'Por pouco! Faltou só 1 vaso!', near_vase_many: 'Por pouco! Faltaram só {n} vasos!',
+    near_stone_one: 'Por pouco! Faltou só 1 pedra!', near_stone_many: 'Por pouco! Faltaram só {n} pedras!',
+    near_grass_one: 'Por pouco! Faltou só 1 casa de grama!', near_grass_many: 'Por pouco! Faltaram só {n} casas de grama!',
+    near_ice_one: 'Por pouco! Faltou só 1 fruta congelada!', near_ice_many: 'Por pouco! Faltaram só {n} frutas congeladas!',
+    mascot0_win: 'Isso! Que combo doce! 🍓', mascot1_win: 'Vitória saltitante! 🥕', mascot2_win: 'Força panda! 🎋',
+    garden_title: '🌻 Meu Jardim', garden_sub: 'Gaste as estrelas que você ganha nas fases para fazer seu jardim crescer, uma melhoria por vez. Só beleza: não muda o jogo.',
+    garden_stars: 'Estrelas disponíveis:', garden_buy: 'Adicionar', garden_done: '✓ Plantado', garden_maxed: 'Seu jardim está completo! 🌈',
+    garden_step_1: 'Canteiro de flores', garden_step_2: 'Cantinho de tulipas', garden_step_3: 'Caminho de pedras', garden_step_4: 'Banco do jardim',
+    garden_step_5: 'Casa de passarinho', garden_step_6: 'Macieira', garden_step_7: 'Laguinho', garden_step_8: 'Lanternas',
+    garden_step_9: 'Cerquinha branca', garden_step_10: 'Fonte', garden_step_11: 'Casa na árvore', garden_step_12: 'Arco-íris',
   },
   es: {
     tab_trail: '🗺️ Sendero', tab_market: '🛒 Mercado', tab_wallet: '👛 Cartera', tab_rank: '🏆 Ranking',
@@ -474,7 +606,7 @@ const I18N = {
     age_confirm: 'Tengo 18 años o más - Entrar', age_error_empty: 'Ingresa tu fecha de nacimiento.', age_error_bad: 'Esa fecha no parece correcta. Inténtalo de nuevo.',
     age_blocked: 'Lo sentimos, MATCHLIFE es solo para jugadores de 18 años o más. Aún no puedes jugar. ¡Gracias por tu comprensión! 🍓', age_ok: '✅ Edad confirmada. ¡A divertirse!',
     level: 'Nivel {n}', boss_tag: ' 👑 JEFE',
-    goal_collect: 'Recolecta {fruit} x{n}', goal_vase: 'Rompe 🏺 x{n}', goal_stone: 'Rompe 🪨 x{n}', goal_grass: 'Limpia toda la 🌿 hierba (x{n})', goal_ice: 'Descongela ❄ x{n}',
+    goal_collect: 'Recolecta x{n}', goal_vase: 'Rompe jarrones x{n}', goal_stone: 'Rompe piedras x{n}', goal_grass: 'Limpia toda la hierba (x{n})', goal_ice: 'Descongela frutas x{n}',
     shape_full: 'Tablero cuadrado clásico', shape_corners: 'Tablero con esquinas cortadas', shape_diamond: 'Tablero de diamante', shape_plus: 'Tablero en cruz', shape_donut: 'Tablero rosca (hueco en el centro)', shape_twin: 'Tablero de dos cámaras',
     note_stone: '🪨 Los bloques de piedra se agrietan cuando las combinaciones o explosiones los golpean', note_grass: '🌿 La hierba se extiende a una casilla nueva tras cada movimiento. ¡Límpiala rápido!',
     note_crates: 'Cuidado: 📦 las cajas bloquean el tablero', note_ice: 'Las frutas congeladas ❄ necesitan una combinación junto a ellas',
@@ -519,6 +651,18 @@ const I18N = {
     tx_sold: 'Vendió {qty} {word}: te quedaste con el 50% ({share}), plataforma 50% ({fee})', tx_bought: 'Compró {qty} de {seller} (vendedor 50% {share} / plataforma 50% {fee})',
     tx_first_sale: 'Primera venta a Kenji: te quedaste con el 50% ({share}), plataforma 50% ({fee})', tx_quest: 'Misión diaria completa: +1 Life Token',
     tx_referral: 'Un amigo se unió con tu código y llegó al nivel 5: +1 Life Token',
+    tab_garden: '🌻 Jardín', combo_label: 'COMBO x{n}', tut_drag: '¡Arrastra para intercambiar!',
+    near_collect_one: '¡Por poco! ¡Solo faltaba 1 fruta por recolectar!', near_collect_many: '¡Por poco! ¡Solo faltaban {n} frutas por recolectar!',
+    near_vase_one: '¡Por poco! ¡Solo quedaba 1 jarrón!', near_vase_many: '¡Por poco! ¡Solo quedaban {n} jarrones!',
+    near_stone_one: '¡Por poco! ¡Solo quedaba 1 piedra!', near_stone_many: '¡Por poco! ¡Solo quedaban {n} piedras!',
+    near_grass_one: '¡Por poco! ¡Solo quedaba 1 casilla de hierba!', near_grass_many: '¡Por poco! ¡Solo quedaban {n} casillas de hierba!',
+    near_ice_one: '¡Por poco! ¡Solo quedaba 1 fruta congelada!', near_ice_many: '¡Por poco! ¡Solo quedaban {n} frutas congeladas!',
+    mascot0_win: '¡Sí! ¡Qué combo tan dulce! 🍓', mascot1_win: '¡Victoria saltarina! 🥕', mascot2_win: '¡Poder panda! 🎋',
+    garden_title: '🌻 Mi Jardín', garden_sub: 'Gasta las estrellas que ganas en los niveles para hacer crecer tu jardín, una mejora a la vez. Solo belleza: no cambia el juego.',
+    garden_stars: 'Estrellas disponibles:', garden_buy: 'Añadir', garden_done: '✓ Plantado', garden_maxed: '¡Tu jardín está completo! 🌈',
+    garden_step_1: 'Parterre de flores', garden_step_2: 'Rincón de tulipanes', garden_step_3: 'Camino de piedras', garden_step_4: 'Banco del jardín',
+    garden_step_5: 'Casita para pájaros', garden_step_6: 'Manzano', garden_step_7: 'Estanque', garden_step_8: 'Farolillos',
+    garden_step_9: 'Valla blanca', garden_step_10: 'Fuente', garden_step_11: 'Casa del árbol', garden_step_12: 'Arcoíris',
   },
 };
 let LANG = (() => {
@@ -568,14 +712,43 @@ const AudioFX = {
     g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
     o.connect(g).connect(this.ctx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
   },
-  pop(combo = 1) { this.tone(420 + combo * 70, 0.1, 'triangle', 0.2); this.tone(640 + combo * 90, 0.12, 'sine', 0.14, 0.03); },
-  swap() { this.tone(300, 0.07, 'sine', 0.1, 0, 160); },
+  _noiseBuf: null,
+  noise(dur = 0.2, freqFrom = 1400, freqTo = 300, vol = 0.12, when = 0) {
+    if (!this.ctx || !this.sfxOn) return;
+    if (!this._noiseBuf) {
+      const len = Math.floor(this.ctx.sampleRate * 0.5);
+      this._noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = this._noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const t0 = this.ctx.currentTime + when;
+    const src = this.ctx.createBufferSource(); src.buffer = this._noiseBuf; src.loop = true;
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(freqFrom, t0);
+    f.frequency.exponentialRampToValueAtTime(Math.max(40, freqTo), t0 + dur);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    src.connect(f).connect(g).connect(this.ctx.destination); src.start(t0); src.stop(t0 + dur + 0.02);
+  },
+  // Layered pop: body tone + bright harmonic + tiny noise snap; pitch climbs with the chain depth
+  pop(combo = 1) {
+    const base = 400 + combo * 65;
+    this.tone(base, 0.1, 'triangle', 0.22);
+    this.tone(base * 1.6, 0.12, 'sine', 0.15, 0.025);
+    this.tone(base * 2.4, 0.07, 'sine', 0.07, 0.04);
+    this.noise(0.06, 2600, 900, 0.06);
+  },
+  whoosh() { this.noise(0.2, 1500, 280, 0.1); },
+  thud() { this.tone(150, 0.07, 'sine', 0.1, 0, -70); },
+  sparkle() { [1568, 1865, 2093, 2637].forEach((f, i) => this.tone(f, 0.09, 'sine', 0.09, i * 0.035)); },
+  swap() { this.tone(300, 0.07, 'sine', 0.1, 0, 160); this.noise(0.07, 900, 1800, 0.04); },
   bad() { this.tone(160, 0.16, 'sawtooth', 0.1, 0, -60); },
   crack() { this.tone(190, 0.06, 'square', 0.16); this.tone(120, 0.08, 'square', 0.12, 0.04); },
   blast() { this.tone(120, 0.3, 'sawtooth', 0.2, 0, -70); this.tone(700, 0.2, 'triangle', 0.14, 0.02, -400); },
   rainbow() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.14, 'triangle', 0.16, i * 0.05)); },
   coin() { this.tone(988, 0.08, 'square', 0.1); this.tone(1319, 0.14, 'square', 0.1, 0.07); },
-  win() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.18, i * 0.09)); },
+  win() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.18, i * 0.09)); this.sparkle(); },
   lose() { [392, 330, 262, 196].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.14, i * 0.1)); },
   click() { this.tone(600, 0.05, 'sine', 0.08); },
   musicStart() {
@@ -834,6 +1007,56 @@ const LocalSim = {
 const FRUITS = ['🍓', '🍎', '🍊', '🍋', '🍇', '🍉'];
 const SIZE = 8;
 
+/* ==================== DRAWN GLOSSY TILES (custom SVG art) ====================
+   Every board piece is drawn, not an emoji: big shiny shapes with a top-left
+   highlight, a darker rim and a silhouette that reads at a glance. Gradients
+   live in the shared <defs> block at the top of <body>. */
+const FRUIT_COLORS = ['#f43f5e', '#f43f3f', '#fb923c', '#fde047', '#9254de', '#34c759'];
+const SHINE = (cx, cy) => `<ellipse cx="${cx}" cy="${cy}" rx="6.4" ry="3.9" fill="#fff" opacity=".5" transform="rotate(-24 ${cx} ${cy})"/>`;
+const FRUIT_SVG = [
+  // 0 Strawberry: leafy crown, plump heart body, seeds
+  `<svg viewBox="0 0 48 48"><path d="M23 2h3v7h-3z" fill="#7a4a21"/><path d="M24 15C19 7 11 5 7 7c4 2 6 5 7 8zM24 15c5-8 13-10 17-8-4 2-6 5-7 8zM24 16c-3-7-1-11 0-13 1 2 3 6 0 13z" fill="#2fbf5a"/><path d="M24 45C13 37 6.5 27.5 6.5 19.5 6.5 12.5 12.5 8 18.5 10c2.8.9 5.5 2.4 5.5 2.4s2.7-1.5 5.5-2.4C35.5 8 41.5 12.5 41.5 19.5 41.5 27.5 35 37 24 45z" fill="url(#gStraw)" stroke="#a11236" stroke-width="1.6"/><g fill="#ffe9a8"><ellipse cx="17" cy="21" rx="1.3" ry="2"/><ellipse cx="24.5" cy="19" rx="1.3" ry="2"/><ellipse cx="31.5" cy="21" rx="1.3" ry="2"/><ellipse cx="14.5" cy="28" rx="1.3" ry="2"/><ellipse cx="21" cy="28.5" rx="1.3" ry="2"/><ellipse cx="28" cy="28.5" rx="1.3" ry="2"/><ellipse cx="34" cy="28" rx="1.3" ry="2"/><ellipse cx="19" cy="35.5" rx="1.3" ry="2"/><ellipse cx="26" cy="35.5" rx="1.3" ry="2"/></g>${SHINE(16, 15)}</svg>`,
+  // 1 Apple: round body with top dent, stem and leaf
+  `<svg viewBox="0 0 48 48"><path d="M24 12c0-4.5 2-7.5 5.5-9" stroke="#7a4a21" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M26.5 8.5C30 3.5 36 3 38.5 4 37.5 8.5 32.5 11.5 27 10.5z" fill="#2fbf5a"/><path d="M24 14c-3-5.5-11-6-14.5.5C6 20.5 8 32 13 39c3.4 4.4 7 3.8 11 1.8 4 2 7.6 2.6 11-1.8 5-7 7-18.5 3.5-24.5C35 7.5 27 8.5 24 14z" fill="url(#gApple)" stroke="#8f0f24" stroke-width="1.6"/>${SHINE(16, 19)}</svg>`,
+  // 2 Orange: round citrus with pores, stem and leaf
+  `<svg viewBox="0 0 48 48"><rect x="22.6" y="4" width="2.8" height="6" rx="1.4" fill="#7a4a21"/><path d="M25 9c3.5-5 9.5-5.5 12-4.5C36.2 9 31.5 12 26 11.5z" fill="#2fbf5a"/><circle cx="24" cy="27" r="17.5" fill="url(#gOrange)" stroke="#b45f00" stroke-width="1.6"/><g fill="#d96f00" opacity=".55"><circle cx="17" cy="30" r="1.2"/><circle cx="26" cy="35" r="1.2"/><circle cx="32" cy="24" r="1.2"/><circle cx="21" cy="38" r="1.1"/><circle cx="33" cy="33" r="1.1"/><circle cx="14" cy="22" r="1.1"/></g>${SHINE(17, 19)}</svg>`,
+  // 3 Lemon: tilted oval with pointed glow of yellow
+  `<svg viewBox="0 0 48 48"><ellipse cx="24" cy="24" rx="19.5" ry="13.5" transform="rotate(-18 24 24)" fill="url(#gLemon)" stroke="#c79a00" stroke-width="1.6"/><circle cx="6.8" cy="30.5" r="2.6" fill="#f5c400"/><circle cx="41.2" cy="17.5" r="2.6" fill="#f5c400"/><ellipse cx="17" cy="17" rx="6.4" ry="3.4" fill="#fff" opacity=".55" transform="rotate(-32 17 17)"/></svg>`,
+  // 4 Grapes: cluster of glossy berries with a leaf
+  `<svg viewBox="0 0 48 48"><path d="M24 10c0-3.5 1.6-6 4.5-7.5" stroke="#7a4a21" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M25 9c3-5 9-6 12-5-.8 4.5-5 7.5-10.5 7z" fill="#2fbf5a"/><g fill="url(#gGrape)" stroke="#4c1d95" stroke-width="1.2"><circle cx="16" cy="17" r="6.4"/><circle cx="24.5" cy="16" r="6.4"/><circle cx="33" cy="17" r="6.4"/><circle cx="12" cy="25" r="6.4"/><circle cx="20.5" cy="25" r="6.4"/><circle cx="29" cy="25" r="6.4"/><circle cx="37" cy="25" r="6.4"/><circle cx="16" cy="33.5" r="6.4"/><circle cx="24.5" cy="33.5" r="6.4"/><circle cx="33" cy="33.5" r="6.4"/><circle cx="20.5" cy="41.5" r="6"/><circle cx="28.5" cy="41.5" r="6"/></g><g fill="#fff" opacity=".55"><circle cx="14" cy="14.5" r="1.7"/><circle cx="22.5" cy="13.5" r="1.7"/><circle cx="18.5" cy="22.5" r="1.7"/><circle cx="27" cy="22.5" r="1.7"/><circle cx="22.5" cy="31" r="1.7"/></g></svg>`,
+  // 5 Watermelon: slice with green rind, pale pith, red flesh and seeds
+  `<svg viewBox="0 0 48 48"><path d="M4 13h40a20 20 0 0 1-40 0z" fill="url(#gMelon)" stroke="#0f6a30" stroke-width="1.6"/><path d="M8.5 13h31a15.5 15.5 0 0 1-31 0z" fill="#eaffea"/><path d="M12 13h24a12 12 0 0 1-24 0z" fill="#ff5d73"/><g fill="#263238"><ellipse cx="18" cy="19" rx="1.2" ry="1.9"/><ellipse cx="24.5" cy="22" rx="1.2" ry="1.9"/><ellipse cx="31" cy="19" rx="1.2" ry="1.9"/><ellipse cx="21" cy="16.5" rx="1.1" ry="1.7"/><ellipse cx="28" cy="16.5" rx="1.1" ry="1.7"/></g><ellipse cx="13" cy="15.5" rx="4.6" ry="2" fill="#fff" opacity=".45" transform="rotate(-14 13 15.5)"/></svg>`,
+];
+const ROCKET_SVG = `<svg viewBox="0 0 48 48"><path d="M24 2c6 6.5 9 13.5 9 22H15c0-8.5 3-15.5 9-22z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4"/><circle cx="24" cy="15" r="4.6" fill="#54a0ff" stroke="#fff" stroke-width="1.5"/><path d="M15 23l-7.5 10L15 31zM33 23l7.5 10L33 31z" fill="#ff5252"/><path d="M19.5 24h9L27 32h-6z" fill="#ff9f43"/><path d="M21 32l3 12 3-12z" fill="#feca57"/></svg>`;
+const BOMB_SVG = `<svg viewBox="0 0 48 48"><rect x="19" y="9" width="8" height="6" rx="2" fill="#8d8da8"/><path d="M26 9c2.5-5 7-6 10.5-4" stroke="#c79a00" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M39 1l1.5 3.6 3.6 1.5-3.6 1.5L39 11.2l-1.5-3.6-3.6-1.5 3.6-1.5z" fill="#ffd93b"/><circle cx="22" cy="29" r="15.5" fill="url(#gBomb)"/><ellipse cx="16" cy="21.5" rx="5.2" ry="3.4" fill="#fff" opacity=".5" transform="rotate(-24 16 21.5)"/></svg>`;
+const COLORBOMB_SVG = `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="url(#gRainbow)" stroke="#fff" stroke-width="2.2"/>${SHINE(17, 15)}<path d="M35 8l1.2 3 3 1.2-3 1.2-1.2 3-1.2-3-3-1.2 3-1.2zM12 33l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" fill="#fff"/></svg>`;
+const OBSTACLE_SVG = {
+  vase: (hp) => `<svg viewBox="0 0 48 48"><rect x="16.5" y="3.5" width="15" height="4.5" rx="2.2" fill="url(#gTerra)" stroke="#7c3f16" stroke-width="1.3"/><path d="M19 8h10v3.5c5 2.2 7.5 6.2 7.5 11.5 0 9-5 15.5-8.5 20h-8C16 38.5 11 32 11 23c0-5.3 2.5-9.3 7.5-11.5V8z" fill="url(#gTerra)" stroke="#7c3f16" stroke-width="1.5"/><path d="M13.5 20h21" stroke="#9a4a1f" stroke-width="1.6" opacity=".7"/>${SHINE(18, 17)}${hp === 1 ? '<path d="M25 13l-3.5 6.5 4.5 4-3.5 7 3 5.5" stroke="#5b2c0e" stroke-width="2" fill="none" stroke-linecap="round"/>' : ''}</svg>`,
+  crate: () => `<svg viewBox="0 0 48 48"><rect x="6.5" y="6.5" width="35" height="35" rx="3" fill="url(#gWood)" stroke="#6e451a" stroke-width="2"/><path d="M6.5 18h35M6.5 30h35M10 10l28 28M38 10L10 38" stroke="#7c4f1e" stroke-width="2.2" fill="none" opacity=".6"/><g fill="#5d3a12"><circle cx="11" cy="11" r="1.5"/><circle cx="37" cy="11" r="1.5"/><circle cx="11" cy="37" r="1.5"/><circle cx="37" cy="37" r="1.5"/></g></svg>`,
+  stone: (hp) => `<svg viewBox="0 0 48 48"><path d="M8 35l3-19 11-8.5L35 10l6.5 12L38 36.5 24 42 12.5 39.5z" fill="url(#gStone)" stroke="#33333f" stroke-width="1.7"/><path d="M11 16l13 6.5L35 10M24 22.5V42M24 22.5l14 14" stroke="#55556b" stroke-width="1.3" fill="none" opacity=".8"/>${SHINE(17, 13)}${hp === 1 ? '<path d="M27 9l-4 9 5 5-4 8 3 7" stroke="#26262f" stroke-width="2.1" fill="none" stroke-linecap="round"/>' : ''}</svg>`,
+};
+const GRASS_SVG = `<svg viewBox="0 0 28 32"><path d="M5 30C5 20 3.5 13 1.5 6M13 30c0-12 .5-20 1.5-26M21 30c0-10 1.5-17 4-23" stroke="#37d67a" stroke-width="3.6" fill="none" stroke-linecap="round"/></svg>`;
+const ICE_SVG = `<svg viewBox="0 0 48 48"><rect x="1.5" y="1.5" width="45" height="45" rx="10" fill="url(#gIce)" opacity=".52"/><path d="M24 7v34M9.5 15.5l29 17M38.5 15.5l-29 17" stroke="#fff" stroke-width="2.3" opacity=".85" stroke-linecap="round"/><path d="M24 7l-4 5M24 7l4 5M24 41l-4-5M24 41l4-5" stroke="#fff" stroke-width="2" opacity=".85" stroke-linecap="round"/></svg>`;
+const ICE_ICON_SVG = `<svg viewBox="0 0 48 48"><path d="M24 4v40M6.5 14l35 20M41.5 14l-35 20" stroke="#8fd0ff" stroke-width="3.4" stroke-linecap="round"/><path d="M24 4l-5 6M24 4l5 6M24 44l-5-6M24 44l5-6" stroke="#8fd0ff" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`;
+const STAR_SVG = (filled) => `<svg viewBox="0 0 48 48"><path d="M24 3l5.6 14.6L45 18.7 33 28.6l3.9 15L24 35.4l-12.9 8.2 3.9-15L3 18.7l15.4-1.1z" fill="${filled ? 'url(#gGold)' : '#3a3a6e'}" stroke="${filled ? '#a97e12' : '#2c2c55'}" stroke-width="1.7"/></svg>`;
+function fruitIcon(i) { return `<span class="ticon">${FRUIT_SVG[i] || ''}</span>`; }
+function obstacleIcon(kind) {
+  const svg = kind === 'grass' ? GRASS_SVG : kind === 'ice' ? ICE_ICON_SVG : (OBSTACLE_SVG[kind] ? OBSTACLE_SVG[kind](2) : '');
+  return `<span class="ticon">${svg}</span>`;
+}
+// Inner HTML for one board cell: drawn tile + special overlay + ice/grass layers
+function tileHTML(cell) {
+  if (cell.obstacle === 'vase') return `<span class="tile">${OBSTACLE_SVG.vase(cell.hp)}</span>`;
+  if (cell.obstacle === 'crate') return `<span class="tile">${OBSTACLE_SVG.crate()}</span>`;
+  if (cell.obstacle === 'stone') return `<span class="tile">${OBSTACLE_SVG.stone(cell.hp)}</span>`;
+  if (cell.special === 'colorbomb') return `<span class="tile">${COLORBOMB_SVG}</span>`;
+  let h = `<span class="tile">${FRUIT_SVG[cell.fruit] || ''}`;
+  if (cell.special === 'rocket-h' || cell.special === 'rocket-v')
+    h += `<span class="specOverlay ${cell.special === 'rocket-h' ? 'ov-rocketH' : ''}">${ROCKET_SVG}</span>`;
+  else if (cell.special === 'bomb') h += `<span class="specOverlay">${BOMB_SVG}</span>`;
+  return h + '</span>';
+}
+
 /* Board shapes: '#' = playable tile, '.' = hole (empty space, blocks gravity/matches) */
 const SHAPES = {
   full:    ['########', '########', '########', '########', '########', '########', '########', '########'],
@@ -852,41 +1075,45 @@ function levelConfig(level) {
   let name, themeKey = null, shape, types, moves, goals = [], vases = 0, crates = 0, iced = 0, stones = 0, grassTiles = 0;
   const fruitA = (level * 7) % 6, fruitB = (level * 3 + 1) % 6;
   const collect = (fruit, need) => goals.push({ kind: 'collect', fruit: fruit % types, need, have: 0 });
+  // Near-miss tuning (levels 1-10): goals/moves are set so a first-time player
+  // usually wins, or fails by ONE goal item - the Royal Match signature feel.
   if (level === 1) {           // Fruit Harvest: gentle intro, collect only
-    name = '🍓 Fruit Harvest'; themeKey = 'collect'; shape = 'full'; types = 4; moves = 26;
+    name = '🍓 Fruit Harvest'; themeKey = 'collect'; shape = 'full'; types = 4; moves = 22;
     collect(fruitA, 12);
   } else if (level === 2) {    // Vase Smash
-    name = '🏺 Vase Smash'; themeKey = 'vase'; shape = 'full'; types = 4; moves = 26;
-    vases = 5; goals.push({ kind: 'vase', need: vases, have: 0 }); collect(fruitA, 10);
+    name = '🏺 Vase Smash'; themeKey = 'vase'; shape = 'full'; types = 4; moves = 24;
+    vases = 4; goals.push({ kind: 'vase', need: vases, have: 0 }); collect(fruitA, 9);
   } else if (level === 3) {    // Stone Breaker: barriers debut
-    name = '🪨 Stone Breaker'; themeKey = 'stone'; shape = 'corners'; types = 5; moves = 29;
-    stones = 5; goals.push({ kind: 'stone', need: stones, have: 0 }); collect(fruitA, 10);
+    name = '🪨 Stone Breaker'; themeKey = 'stone'; shape = 'corners'; types = 5; moves = 27;
+    stones = 4; goals.push({ kind: 'stone', need: stones, have: 0 }); collect(fruitA, 9);
   } else if (level === 4) {    // Garden Rescue: spreading grass debut
-    name = '🌿 Garden Rescue'; themeKey = 'grass'; shape = 'donut'; types = 5; moves = 31;
-    grassTiles = 14; goals.push({ kind: 'grass', need: grassTiles, have: 0 }); collect(fruitA, 10);
+    name = '🌿 Garden Rescue'; themeKey = 'grass'; shape = 'donut'; types = 5; moves = 29;
+    grassTiles = 12; goals.push({ kind: 'grass', need: grassTiles, have: 0 }); collect(fruitA, 9);
   } else if (level === 5) {    // Deep Freeze: ice debut (boss)
-    name = '❄️ Deep Freeze'; themeKey = 'ice'; shape = 'diamond'; types = 5; moves = 27;
-    iced = 8; goals.push({ kind: 'ice', need: iced, have: 0 }); collect(fruitA, 10);
+    name = '❄️ Deep Freeze'; themeKey = 'ice'; shape = 'diamond'; types = 5; moves = 26;
+    iced = 7; goals.push({ kind: 'ice', need: iced, have: 0 }); collect(fruitA, 10);
   } else {                     // L6+: escalating mixes of 2-3 goal types, shapes rotate
     types = level >= 11 ? 6 : 5;
     shape = MIX_SHAPES[(level - 6) % MIX_SHAPES.length];
     const playable = SHAPES[shape].join('').split('').filter((ch) => ch === '#').length;
     const scale = playable / 64;
+    const nm = level <= 10 ? 0.9 : 1; // near-miss softening of goal counts on levels 6-10
     const kinds = [];
     [KIND_CYCLE[level % 5], KIND_CYCLE[(level + 2) % 5], KIND_CYCLE[(level + 4) % 5]]
       .forEach((k) => { if (!kinds.includes(k)) kinds.push(k); });
     const nKinds = level >= 10 ? 3 : 2;
     // Blocker/frozen/grass counts scale with the shape's playable area so small boards stay playable
     kinds.slice(0, nKinds).forEach((k) => {
-      if (k === 'collect') collect(fruitA, Math.max(8, Math.round((10 + level) * scale)));
-      else if (k === 'vase') { vases = Math.max(3, Math.round(Math.min(4 + Math.floor(level / 2), 10) * scale)); goals.push({ kind: 'vase', need: vases, have: 0 }); }
-      else if (k === 'stone') { stones = Math.max(3, Math.round(Math.min(3 + Math.floor(level / 2), 9) * scale)); goals.push({ kind: 'stone', need: stones, have: 0 }); }
-      else if (k === 'grass') { grassTiles = Math.max(8, Math.round(Math.min(10 + level, 22) * scale)); goals.push({ kind: 'grass', need: grassTiles, have: 0 }); }
-      else if (k === 'ice') { iced = Math.max(3, Math.round(Math.min(4 + Math.floor(level / 2), 12) * scale)); goals.push({ kind: 'ice', need: iced, have: 0 }); }
+      if (k === 'collect') collect(fruitA, Math.max(8, Math.round((10 + level) * scale * nm)));
+      else if (k === 'vase') { vases = Math.max(3, Math.round(Math.min(4 + Math.floor(level / 2), 10) * scale * nm)); goals.push({ kind: 'vase', need: vases, have: 0 }); }
+      else if (k === 'stone') { stones = Math.max(3, Math.round(Math.min(3 + Math.floor(level / 2), 9) * scale * nm)); goals.push({ kind: 'stone', need: stones, have: 0 }); }
+      else if (k === 'grass') { grassTiles = Math.max(8, Math.round(Math.min(10 + level, 22) * scale * nm)); goals.push({ kind: 'grass', need: grassTiles, have: 0 }); }
+      else if (k === 'ice') { iced = Math.max(3, Math.round(Math.min(4 + Math.floor(level / 2), 12) * scale * nm)); goals.push({ kind: 'ice', need: iced, have: 0 }); }
     });
     crates = Math.round(Math.min(level - 4, 6) * scale);
     moves = Math.max(19, 30 - Math.floor((level - 6) * 0.8))
-      + (stones ? 3 : 0) + (grassTiles ? 5 : 0) + (iced ? 2 : 0) + (goals.length >= 3 ? 2 : 0);
+      + (stones ? 3 : 0) + (grassTiles ? 5 : 0) + (iced ? 2 : 0) + (goals.length >= 3 ? 2 : 0)
+      + (level <= 10 ? 1 : 0); // one spare move on 6-10: losses land on the last goal item
     name = goals.map((g) => ({ collect: '🍓 Harvest', vase: '🏺 Vase Smash', stone: '🪨 Stone Breaker', grass: '🌿 Garden Rescue', ice: '❄️ Deep Freeze' }[g.kind])).join(' + ');
   }
   return { name, themeKey, shape, types, moves, goals, vases, crates, iced, stones, grassTiles, boss };
@@ -896,6 +1123,9 @@ const Game = {
   active: false, level: 1, board: [], moves: 0, score: 0, goals: [],
   selected: null, busy: false, boosters: { hammer: 1, shuffle: 1, moves: 1 }, hammerArm: false,
   mask: null, grass: null, grassLeft: 0, _pd: null,
+  // Animation state consumed by render(): per-cell classes, fall distances, fresh spawns
+  _anim: new Map(), _fell: new Map(), _spawned: new Set(),
+  _hintTimer: null, _hintCells: null, _tutAnim: null, _mercy: false, _comboTimer: null,
   newCell(fruit) { return { fruit, special: null, obstacle: null, hp: 0, iced: false, hole: false }; },
   holeCell() { const c = this.newCell(-1); c.hole = true; return c; },
   randFruit(types) { return Math.floor(Math.random() * types); },
@@ -905,6 +1135,8 @@ const Game = {
     this.level = level; this.cfg = cfg;
     this.moves = cfg.moves; this.score = 0; this.goals = JSON.parse(JSON.stringify(cfg.goals));
     this.selected = null; this.busy = false; this.hammerArm = false; this.active = true; this._pd = null;
+    this._anim.clear(); this._fell.clear(); this._spawned.clear(); this._mercy = false;
+    this.clearHint(); this.stopTutorial();
     const shapeDef = SHAPES[cfg.shape] || SHAPES.full;
     this.mask = shapeDef.map((row) => row.split('').map((ch) => ch === '#'));
     // Build + decorate, retrying until the board is fair: no starting matches,
@@ -967,12 +1199,14 @@ const Game = {
       if (attempt === 59) this.shuffleBoard(); // last resort: accept a shuffled board
     }
     this.render();
+    this.maybeStartTutorial();
   },
 
   cellEl(r, c) { return $(`#board .cell[data-r="${r}"][data-c="${c}"]`); },
 
   render() {
     const b = $('#board'); b.innerHTML = '';
+    b.dataset.theme = this.cfg ? (this.cfg.themeKey || (this.goals[0] && this.goals[0].kind) || 'collect') : 'collect';
     for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
       const cell = this.board[r][c];
       const d = document.createElement('div');
@@ -980,61 +1214,190 @@ const Game = {
       if (cell.hole) { d.className = 'cell hole'; b.appendChild(d); continue; }
       const onGrass = this.grass && this.grass[r][c];
       d.className = 'cell' + (cell.obstacle ? ' obstacle' : '') + (cell.obstacle === 'stone' ? ' stone' : '') +
-        (cell.obstacle === 'stone' && cell.hp === 1 ? ' cracked' : '') +
-        (onGrass ? ' grass' : '') + (cell.iced ? ' iced' : '') + (cell.special ? ' special' : '');
-      if (cell.obstacle === 'vase') d.textContent = '🏺';
-      else if (cell.obstacle === 'crate') d.textContent = '📦';
-      else if (cell.obstacle === 'stone') d.textContent = '🪨';
-      else d.textContent = cell.special === 'colorbomb' ? '🌈' :
-        cell.special === 'bomb' ? '💣' :
-        cell.special === 'rocket-h' ? '🚀' :
-        cell.special === 'rocket-v' ? '🚀' : FRUITS[cell.fruit];
+        (onGrass ? ' grass' : '') + (cell.special ? ' special' : '');
+      d.innerHTML = tileHTML(cell);
+      if (cell.iced) { const io = document.createElement('span'); io.className = 'iceOverlay'; io.innerHTML = ICE_SVG; d.appendChild(io); }
+      if (onGrass) { const gb = document.createElement('span'); gb.className = 'grassBlades'; gb.innerHTML = GRASS_SVG; d.appendChild(gb); }
       if (cell.obstacle && cell.hp > 1) { const hp = document.createElement('span'); hp.className = 'hp'; hp.textContent = cell.hp; d.appendChild(hp); }
-      if (onGrass) { const gm = document.createElement('span'); gm.className = 'gmark'; gm.textContent = '🌿'; d.appendChild(gm); }
+      // One-shot animation state for this cell (set by swap/cascade/gravity code, consumed here)
+      const akey = r + ',' + c;
+      const an = this._anim.get(akey);
+      if (an) { d.classList.add(an.cls); if (an.vars) for (const k in an.vars) d.style.setProperty(k, an.vars[k]); }
+      if (this._fell.has(akey)) {
+        const dist = this._fell.get(akey);
+        d.classList.add('falling');
+        d.style.setProperty('--fall', dist);
+        d.style.setProperty('--fdur', Math.min(0.42, 0.16 + dist * 0.055) + 's');
+      }
+      if (this._spawned.has(akey)) d.classList.add('spawned');
       if (this.selected && this.selected[0] === r && this.selected[1] === c) d.classList.add('sel');
-      // Drag/swipe: pointerdown starts tracking; a >24px move swaps; a plain release is a tap
+      // Drag/swipe: the tile follows the finger (ghost), the target cell lights up,
+      // releasing past 24px swaps; a plain release is a tap (tap-tap still works).
       d.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        this._pd = { r, c, x: e.clientX, y: e.clientY, id: e.pointerId, fired: false };
+        this.clearHint(); this.stopTutorial(true);
+        this._pd = { r, c, x: e.clientX, y: e.clientY, id: e.pointerId, fired: false, dragging: false, target: null, ghost: null };
         try { d.setPointerCapture(e.pointerId); } catch (_) {}
       });
       d.addEventListener('pointermove', (e) => {
         const p = this._pd;
         if (!p || p.fired || p.id !== e.pointerId) return;
         const dx = e.clientX - p.x, dy = e.clientY - p.y;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) <= 24) return;
-        p.fired = true;
-        const horiz = Math.abs(dx) >= Math.abs(dy);
-        const nr = p.r + (horiz ? 0 : Math.sign(dy)), nc = p.c + (horiz ? Math.sign(dx) : 0);
-        this.dragTo(p.r, p.c, nr, nc);
+        const dist = Math.max(Math.abs(dx), Math.abs(dy));
+        if (!p.dragging) {
+          if (dist <= 10 || this.busy || this.hammerArm) return;
+          const src = this.board[p.r][p.c];
+          if (!src || src.hole || src.obstacle) return;
+          p.dragging = true;
+          const ghost = document.createElement('div');
+          ghost.id = 'dragGhost'; ghost.innerHTML = tileHTML(src);
+          document.body.appendChild(ghost); p.ghost = ghost;
+          const srcEl = this.cellEl(p.r, p.c); if (srcEl) srcEl.classList.add('dragSrc');
+        }
+        if (p.ghost) { p.ghost.style.left = e.clientX + 'px'; p.ghost.style.top = e.clientY + 'px'; }
+        if (dist > 24) {
+          const horiz = Math.abs(dx) >= Math.abs(dy);
+          const nr = p.r + (horiz ? 0 : Math.sign(dy)), nc = p.c + (horiz ? Math.sign(dx) : 0);
+          if (!p.target || p.target[0] !== nr || p.target[1] !== nc) {
+            if (p.target) { const o = this.cellEl(p.target[0], p.target[1]); if (o) o.classList.remove('targetHint'); }
+            p.target = [nr, nc];
+            const tEl = this.cellEl(nr, nc); if (tEl) tEl.classList.add('targetHint');
+          }
+        }
       });
-      d.addEventListener('pointerup', (e) => {
+      const endDrag = (commit) => {
         const p = this._pd; this._pd = null;
-        if (p && !p.fired && p.id === e.pointerId) this.tap(r, c);
-      });
-      d.addEventListener('pointercancel', () => { this._pd = null; });
+        if (!p) return;
+        if (p.ghost) p.ghost.remove();
+        const srcEl = this.cellEl(p.r, p.c); if (srcEl) srcEl.classList.remove('dragSrc');
+        if (p.target) { const tEl = this.cellEl(p.target[0], p.target[1]); if (tEl) tEl.classList.remove('targetHint'); }
+        if (commit && p.dragging && p.target) { p.fired = true; this.dragTo(p.r, p.c, p.target[0], p.target[1]); }
+        else if (commit && !p.dragging && !p.fired) this.tap(p.r, p.c);
+      };
+      d.addEventListener('pointerup', (e) => { if (this._pd && this._pd.id === e.pointerId) endDrag(true); });
+      d.addEventListener('pointercancel', () => endDrag(false));
       b.appendChild(d);
     }
+    this._anim.clear(); this._fell.clear(); this._spawned.clear();
     $('#movesBar').textContent = t('moves', { n: this.moves });
     $('#scoreBar').textContent = t('score', { n: this.score });
     const g = $('#goals'); g.innerHTML = '';
     const themeEl = document.createElement('span');
     themeEl.className = 'goal'; themeEl.textContent = this.cfg ? themeName(this.cfg) : '';
     g.appendChild(themeEl);
-    const icon = { collect: null, vase: '🏺', stone: '🪨', grass: '🌿', ice: '❄' };
     this.goals.forEach((goal) => {
       const el = document.createElement('span');
       el.className = 'goal' + (goal.have >= goal.need ? ' done' : '');
-      el.textContent = goal.kind === 'collect' ? `${FRUITS[goal.fruit]} ${goal.have}/${goal.need}` : `${icon[goal.kind]} ${goal.have}/${goal.need}`;
+      el.innerHTML = (goal.kind === 'collect' ? fruitIcon(goal.fruit) : obstacleIcon(goal.kind)) + ` ${goal.have}/${goal.need}`;
       g.appendChild(el);
     });
     $('#bHammer').textContent = this.boosters.hammer;
     $('#bShuffle').textContent = this.boosters.shuffle;
     $('#bMoves').textContent = this.boosters.moves;
+    this.armHint();
+  },
+
+  /* ---------- FX layer: particles, floating score, flash, combo ---------- */
+  cellCenter(r, c) {
+    const b = $('#board'); const w = (b && b.clientWidth) || 300, pad = 6, gap = 3;
+    const cell = (w - pad * 2 - gap * (SIZE - 1)) / SIZE;
+    return { x: pad + c * (cell + gap) + cell / 2, y: pad + r * (cell + gap) + cell / 2, cell };
+  },
+  spawnParticles(r, c, color, n = 6) {
+    const fx = $('#fxLayer'); if (!fx) return;
+    const { x, y } = this.cellCenter(r, c);
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement('span');
+      s.className = 'particle'; s.style.background = color;
+      s.style.left = x + 'px'; s.style.top = y + 'px';
+      const ang = Math.random() * Math.PI * 2, dist = 18 + Math.random() * 32;
+      s.style.setProperty('--tx', Math.cos(ang) * dist + 'px');
+      s.style.setProperty('--ty', Math.sin(ang) * dist + 'px');
+      fx.appendChild(s); setTimeout(() => s.remove(), 620);
+    }
+  },
+  floatText(r, c, text, color) {
+    const fx = $('#fxLayer'); if (!fx) return;
+    const { x, y } = this.cellCenter(r, c);
+    const s = document.createElement('span');
+    s.className = 'floatScore'; s.textContent = text;
+    if (color) s.style.color = color;
+    s.style.left = x + 'px'; s.style.top = y + 'px';
+    fx.appendChild(s); setTimeout(() => s.remove(), 860);
+  },
+  flashFX() {
+    const f = $('#flash');
+    if (f && f.animate) f.animate([{ opacity: 0 }, { opacity: 0.38, offset: 0.25 }, { opacity: 0 }], { duration: 190, easing: 'ease-out' });
+  },
+  shakeBoard() { const el = $('#board'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); },
+  showCombo(n) {
+    const badge = $('#comboBadge'); if (!badge) return;
+    badge.textContent = t('combo_label', { n });
+    badge.classList.remove('show'); void badge.offsetWidth; badge.classList.add('show');
+    clearTimeout(this._comboTimer);
+    this._comboTimer = setTimeout(() => badge.classList.remove('show'), 950);
+  },
+
+  /* ---------- Hint (3s idle) + level-1 drag tutorial ---------- */
+  findHint() {
+    const ok = (r, c) => { const cell = this.board[r] && this.board[r][c]; return !!cell && !cell.hole && !cell.obstacle && !cell.iced; };
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+      if (!ok(r, c)) continue;
+      for (const [nr, nc] of [[r, c + 1], [r + 1, c]]) {
+        if (nr >= SIZE || nc >= SIZE || !ok(nr, nc)) continue;
+        const A = this.board[r][c], B = this.board[nr][nc];
+        if (A.special || B.special) return [[r, c], [nr, nc]];
+        this.swapCells([r, c], [nr, nc]);
+        const found = this.findMatches().groups.length > 0;
+        this.swapCells([r, c], [nr, nc]);
+        if (found) return [[r, c], [nr, nc]];
+      }
+    }
+    return null;
+  },
+  armHint() {
+    clearTimeout(this._hintTimer); this._hintTimer = null;
+    if (!this.active || this.busy || this.hammerArm) return;
+    this._hintTimer = setTimeout(() => {
+      if (!this.active || this.busy || this._hintCells) return;
+      const hint = this.findHint();
+      if (!hint) return;
+      this._hintCells = hint;
+      hint.forEach(([r, c]) => { const el = this.cellEl(r, c); if (el) el.classList.add('hintPulse'); });
+    }, 3000);
+  },
+  clearHint() {
+    clearTimeout(this._hintTimer); this._hintTimer = null;
+    if (this._hintCells) this._hintCells.forEach(([r, c]) => { const el = this.cellEl(r, c); if (el) el.classList.remove('hintPulse'); });
+    this._hintCells = null;
+  },
+  maybeStartTutorial() {
+    if (this.level !== 1 || localStorage.getItem('ml_tut_done') === '1') return;
+    const hint = this.findHint(); if (!hint) return;
+    requestAnimationFrame(() => {
+      if (!this.active || this.level !== 1) return;
+      const hand = $('#tutHand'), cap = $('#tutCaption'); if (!hand || !cap) return;
+      const a = this.cellCenter(hint[0][0], hint[0][1]), b2 = this.cellCenter(hint[1][0], hint[1][1]);
+      hand.style.left = a.x + 'px'; hand.style.top = a.y + 'px'; hand.style.display = 'block';
+      cap.style.left = a.x + 'px'; cap.style.top = (a.y - a.cell * 0.75) + 'px'; cap.style.display = 'block';
+      if (hand.animate) this._tutAnim = hand.animate([
+        { transform: 'translate(0,0)' },
+        { transform: `translate(${b2.x - a.x}px, ${b2.y - a.y}px)` },
+        { transform: 'translate(0,0)' },
+      ], { duration: 1500, iterations: Infinity, easing: 'ease-in-out' });
+    });
+  },
+  stopTutorial(markDone) {
+    if (this._tutAnim) { this._tutAnim.cancel(); this._tutAnim = null; }
+    const hand = $('#tutHand'), cap = $('#tutCaption');
+    if (hand) hand.style.display = 'none';
+    if (cap) cap.style.display = 'none';
+    if (markDone) localStorage.setItem('ml_tut_done', '1');
   },
 
   // A drag reuses the exact tap-tap swap validation: select the origin, then "tap" the neighbor
   dragTo(r, c, nr, nc) {
+    this.clearHint();
     if (!this.active || this.busy || this.hammerArm) return;
     if (nr < 0 || nc < 0 || nr >= SIZE || nc >= SIZE) return;
     const A = this.board[r][c], B = this.board[nr][nc];
@@ -1045,6 +1408,7 @@ const Game = {
 
   async tap(r, c) {
     AudioFX.ensure(); AudioFX.musicStart();
+    this.clearHint();
     if (!this.active || this.busy) return;
     if (this.hammerArm) { this.hammerArm = false; await this.useHammer(r, c); return; }
     const cell = this.board[r][c];
@@ -1068,33 +1432,39 @@ const Game = {
   async trySwap(r1, c1, r2, c2) {
     const A = this.board[r1][c1], B = this.board[r2][c2];
     if (A.hole || B.hole || A.obstacle || B.obstacle) { AudioFX.bad(); return; }
-    this.busy = true;
+    this.busy = true; this._mercy = false;
     AudioFX.swap();
     // Special + special combos
     if (A.special && B.special) {
-      this.swapCells([r1, c1], [r2, c2]); this.moves--;
+      this.swapCells([r1, c1], [r2, c2]); this.moves--; this._mercy = this.moves === 0;
       await this.resolveSpecialCombo(r2, c2, r1, c1);
       await this.settle();
-      this.afterMove(); this.busy = false; return;
+      this.afterMove(); this.busy = false; this.armHint(); return;
     }
     if (A.special === 'colorbomb' || B.special === 'colorbomb') {
       const bombPos = A.special === 'colorbomb' ? [r1, c1] : [r2, c2];
       const other = A.special === 'colorbomb' ? B : A;
-      this.moves--;
+      this.moves--; this._mercy = this.moves === 0;
       await this.fireColorBomb(bombPos, other.fruit, other.special);
       await this.settle();
-      this.afterMove(); this.busy = false; return;
+      this.afterMove(); this.busy = false; this.armHint(); return;
     }
+    // Springy swap: each tile slides in from the other's cell (overshoot easing in CSS)
     this.swapCells([r1, c1], [r2, c2]);
+    this._anim.set(r1 + ',' + c1, { cls: 'swapIn', vars: { '--dx': c2 - c1, '--dy': r2 - r1 } });
+    this._anim.set(r2 + ',' + c2, { cls: 'swapIn', vars: { '--dx': c1 - c2, '--dy': r1 - r2 } });
     this.render();
-    await this.wait(130);
+    await this.wait(120);
     const matches = this.findMatches();
     if (!matches.groups.length) {
-      this.swapCells([r1, c1], [r2, c2]); AudioFX.bad(); this.render(); this.busy = false; return;
+      this.swapCells([r1, c1], [r2, c2]); AudioFX.bad();
+      this._anim.set(r1 + ',' + c1, { cls: 'swapIn', vars: { '--dx': c2 - c1, '--dy': r2 - r1 } });
+      this._anim.set(r2 + ',' + c2, { cls: 'swapIn', vars: { '--dx': c1 - c2, '--dy': r1 - r2 } });
+      this.render(); await this.wait(110); this.busy = false; this.armHint(); return;
     }
     this.moves--;
     await this.resolveBoard(matches, [r2, c2]);
-    this.afterMove(); this.busy = false;
+    this.afterMove(); this.busy = false; this.armHint();
   },
 
   wait(ms) { return new Promise((res) => setTimeout(res, ms)); },
@@ -1127,6 +1497,8 @@ const Game = {
   },
 
   async resolveBoard(matches, swappedPos) {
+    // Mercy rule context: a resolution that starts with 0 moves left is the player's LAST move
+    this._mercy = this.moves === 0;
     let combo = 0;
     let current = matches;
     while (current.groups.length) {
@@ -1151,7 +1523,25 @@ const Game = {
         newSpecial = { at: [r, c], kind: 'bomb', fruit: this.board[r][c].fruit };
         toClear.delete(k);
       }
+      // --- Game feel: pop the matched tiles, burst fruit-colored particles, float the score ---
+      const bigHit = newSpecial !== null || current.groups.some((g) => g.cells.length >= 4);
       AudioFX.pop(combo);
+      if (combo >= 2) this.showCombo(combo);
+      let sx = 0, sy = 0;
+      toClear.forEach(([r, c]) => {
+        this._anim.set(key(r, c), { cls: 'pop' });
+        const cell = this.board[r][c];
+        if (cell && cell.fruit >= 0) this.spawnParticles(r, c, FRUIT_COLORS[cell.fruit], 5);
+        sx += c; sy += r;
+      });
+      if (newSpecial) this._anim.set(key(newSpecial.at[0], newSpecial.at[1]), { cls: 'specialIn' });
+      if (toClear.size) {
+        const n = toClear.size;
+        this.floatText(Math.round(sy / n), Math.round(sx / n), '+' + (n * 10 * combo));
+      }
+      this.render();
+      // Hit-stop: the slightly longer freeze on 4+ matches / special births makes hits feel heavy
+      await this.wait(bigHit ? 215 : 165);
       const clearedFruits = [];
       for (const [r, c] of toClear.values()) {
         const cell = this.board[r][c];
@@ -1168,20 +1558,23 @@ const Game = {
         const cell = this.newCell(newSpecial.fruit);
         cell.special = newSpecial.kind;
         this.board[newSpecial.at[0]][newSpecial.at[1]] = cell;
+        AudioFX.sparkle();
         if (newSpecial.kind === 'colorbomb') AudioFX.rainbow();
       }
       this.render();
-      await this.wait(190);
       this.applyGravity();
+      if (this._fell.size) { AudioFX.whoosh(); AudioFX.thud(); }
       this.render();
-      await this.wait(130);
+      // Cascades resolve progressively faster as the chain grows
+      await this.wait(Math.max(105, 175 - combo * 18));
       current = this.findMatches();
       swappedPos = null;
     }
+    this._mercy = false;
   },
 
   async settle() {
-    this.applyGravity(); this.render(); await this.wait(140);
+    this.applyGravity(); if (this._fell.size) AudioFX.whoosh(); this.render(); await this.wait(140);
     let m = this.findMatches();
     if (m.groups.length) await this.resolveBoard(m, null);
   },
@@ -1218,11 +1611,20 @@ const Game = {
       if (nr < 0 || nc < 0 || nr >= SIZE || nc >= SIZE) return;
       const cell = this.board[nr][nc];
       if (!cell || cell.hole) return;
+      // A 1 HP obstacle next to any match breaks (damageObstacle deals exactly that hit);
+      // on the last move the same adjacency also burns off grass (mercy rule below).
       if (cell.obstacle) this.damageObstacle(nr, nc);
       else if (cell.iced) {
         cell.iced = false;
         this.goals.forEach((g) => { if (g.kind === 'ice' && g.have < g.need) g.have++; });
       }
+    });
+    // Mercy rule: on the player's LAST move, grass hugging a matched tile clears too,
+    // so a level is never lost with a single grass tile standing next to the final match.
+    if (this._mercy) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nc < 0 || nr >= SIZE || nc >= SIZE) return;
+      this.clearGrassAt(nr, nc);
     });
   },
 
@@ -1247,7 +1649,7 @@ const Game = {
   },
 
   async fireRocket(r, c, kind, extraClear) {
-    AudioFX.blast();
+    AudioFX.blast(); this.flashFX(); this.shakeBoard();
     const cells = [];
     if (kind === 'rocket-h') for (let cc = 0; cc < SIZE; cc++) cells.push([r, cc]);
     else for (let rr = 0; rr < SIZE; rr++) cells.push([rr, c]);
@@ -1272,12 +1674,12 @@ const Game = {
       if (cell.obstacle) { this.damageObstacle(rr, cc); continue; }
       if (cell.fruit >= 0) { this.countCollect(cell.fruit); this.clearGrassAt(rr, cc); this.damageNeighbors(rr, cc); this.board[rr][cc] = this.newCell(-1); this.score += 10; }
     }
-    const el = $('#board'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    this.flashFX(); this.shakeBoard();
     this.render(); await this.wait(140);
   },
 
   async fireColorBomb(pos, fruit, otherSpecial) {
-    AudioFX.rainbow();
+    AudioFX.rainbow(); AudioFX.sparkle();
     const [br, bc] = pos;
     this.clearGrassAt(br, bc);
     this.board[br][bc] = this.newCell(-1);
@@ -1298,7 +1700,7 @@ const Game = {
         if (cell && !cell.hole && !cell.obstacle && cell.fruit === fruit) { this.countCollect(fruit); this.clearGrassAt(r, c); this.damageNeighbors(r, c); this.board[r][c] = this.newCell(-1); this.score += 15; }
       }
     }
-    const el = $('#board'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    this.flashFX(); this.shakeBoard();
     this.render(); await this.wait(160);
   },
 
@@ -1332,12 +1734,20 @@ const Game = {
       for (let r = SIZE - 1; r >= -1; r--) {
         const blocked = r < 0 || !this.mask[r][c] || !!this.board[r][c].obstacle;
         if (!blocked) continue;
-        // segment = rows (r+1 .. segBottom)
+        // segment = rows (r+1 .. segBottom); remember where each tile fell from
+        // so render() can animate the drop, and which tiles are brand new spawns
         const stack = [];
-        for (let rr = segBottom; rr > r; rr--) if (this.board[rr][c].fruit >= 0) stack.push(this.board[rr][c]);
+        for (let rr = segBottom; rr > r; rr--) if (this.board[rr][c].fruit >= 0) stack.push({ cell: this.board[rr][c], from: rr });
         let w = segBottom;
         while (w > r) {
-          this.board[w][c] = stack.length ? stack.shift() : this.newCell(this.randFruit(this.cfg.types));
+          if (stack.length) {
+            const it = stack.shift();
+            this.board[w][c] = it.cell;
+            if (w > it.from) this._fell.set(w + ',' + c, w - it.from);
+          } else {
+            this.board[w][c] = this.newCell(this.randFruit(this.cfg.types));
+            this._spawned.add(w + ',' + c);
+          }
           w--;
         }
         segBottom = r - 1;
@@ -1384,7 +1794,7 @@ const Game = {
     this.boosters.hammer--; AudioFX.blast();
     if (cell.obstacle) this.damageObstacle(r, c);
     else { this.countCollect(cell.fruit); this.clearGrassAt(r, c); this.damageNeighbors(r, c); this.board[r][c] = this.newCell(-1); await this.settle(); }
-    this.render();
+    this.render(); this.armHint();
   },
 
   async useBooster(kind) {
@@ -1396,11 +1806,11 @@ const Game = {
     }
     if (kind === 'shuffle') {
       if (this.boosters.shuffle <= 0) { toast(t('no_shuffles')); return; }
-      this.boosters.shuffle--; this.shuffleBoard(); this.render(); toast(t('shuffled_toast')); return;
+      this.boosters.shuffle--; this.shuffleBoard(); this.render(); toast(t('shuffled_toast')); this.armHint(); return;
     }
     if (kind === 'moves') {
       if (this.boosters.moves <= 0) { toast(t('no_moves_booster')); return; }
-      this.boosters.moves--; this.moves += 5; this.render(); toast(t('moves_added')); return;
+      this.boosters.moves--; this.moves += 5; this.render(); toast(t('moves_added')); this.armHint(); return;
     }
   },
 
@@ -1420,8 +1830,18 @@ const Game = {
     return ratio > 0.9 ? 3 : ratio > 0.45 ? 2 : 1;
   },
 
+  // The goal the player came closest to finishing: drives the lose screen's first line
+  nearMissLine() {
+    const unmet = this.goals.filter((g) => g.have < g.need);
+    if (!unmet.length) return '';
+    unmet.sort((a, b) => (a.need - a.have) - (b.need - b.have));
+    const g = unmet[0], left = g.need - g.have;
+    return t('near_' + g.kind + (left === 1 ? '_one' : '_many'), { n: left });
+  },
+
   async finish(won) {
     this.active = false;
+    this.clearHint(); this.stopTutorial();
     const stars = this.stars();
     let msg = '';
     try {
@@ -1431,7 +1851,13 @@ const Game = {
     if (won) { AudioFX.win(); confettiBurst(); } else AudioFX.lose();
     $('#endEmoji').textContent = won ? (this.cfg.boss ? '👑' : '🎉') : '💔';
     $('#endTitle').textContent = won ? (this.cfg.boss ? t('boss_cleared') : t('level_complete')) : t('out_of_moves');
-    $('#endStars').textContent = won ? '⭐'.repeat(stars) + '☆'.repeat(3 - stars) : '';
+    // Stars pop in one by one; the mascot celebrates a win; a loss leads with the near-miss
+    $('#endStars').innerHTML = won
+      ? [0, 1, 2].map((i) => `<span class="endStar" style="animation-delay:${0.15 + i * 0.3}s">${STAR_SVG(i < stars)}</span>`).join('')
+      : '';
+    const mi = this.level % MASCOTS.length;
+    $('#endMascot').innerHTML = won ? `<span class="mface">${MASCOTS[mi].face}</span> ${t('mascot' + mi + '_win')}` : '';
+    $('#endClose').textContent = won ? '' : this.nearMissLine();
     $('#endText').innerHTML = `${t('score_label')}: <b>${this.score}</b>${msg ? '<br>' + msg : ''}` +
       (won && App.state && App.state.player.tokens > (App._tokensBefore || 0) && !App.state.player.guidedSaleDone ? '<br>' + t('earned_token') : '');
     $('#endNext').textContent = won ? t('next_level') : t('try_again');
@@ -1447,14 +1873,23 @@ const Game = {
 };
 
 function confettiBurst() {
-  const emojis = ['🎉', '⭐', '🍓', '✨', '🍇'];
-  for (let i = 0; i < 14; i++) {
+  const colors = [...FRUIT_COLORS, '#f5c542', '#ffffff'];
+  for (let i = 0; i < 26; i++) {
     const s = document.createElement('span');
-    s.textContent = emojis[i % emojis.length];
-    s.style.cssText = `position:fixed;left:${10 + Math.random() * 80}vw;top:-30px;font-size:${18 + Math.random() * 16}px;z-index:200;transition:transform 1.4s ease-in, opacity 1.4s;pointer-events:none`;
+    s.className = 'confettiBit';
+    const size = 6 + Math.random() * 7;
+    s.style.left = (5 + Math.random() * 90) + 'vw';
+    s.style.width = size + 'px';
+    s.style.height = (Math.random() < 0.5 ? size : size * 0.45) + 'px';
+    s.style.background = colors[i % colors.length];
+    if (Math.random() < 0.4) s.style.borderRadius = '50%';
     document.body.appendChild(s);
-    requestAnimationFrame(() => { s.style.transform = `translateY(${60 + Math.random() * 40}vh) rotate(${Math.random() * 360}deg)`; s.style.opacity = '0'; });
-    setTimeout(() => s.remove(), 1500);
+    const drift = (Math.random() - 0.5) * 170;
+    if (s.animate) s.animate([
+      { transform: 'translate(0,-24px) rotate(0deg)', opacity: 1 },
+      { transform: `translate(${drift}px, ${62 + Math.random() * 34}vh) rotate(${Math.random() * 560 - 280}deg)`, opacity: 0.85 },
+    ], { duration: 1300 + Math.random() * 700, easing: 'cubic-bezier(.2,.7,.4,1)' });
+    setTimeout(() => s.remove(), 2100);
   }
 }
 
@@ -1474,6 +1909,35 @@ const MASCOTS = [
   { face: '🐰', name: 'Bunny', win: 'Hoppy victory! 🥕', idle: 'Boss levels every 5 give you a Life Token!' },
   { face: '🐼', name: 'Panda', win: 'Panda power! 🎋', idle: 'Sell your tokens in the Market and keep 50%!' },
 ];
+
+/* ============================== GARDEN (light meta) ==============================
+   Stars earned in levels buy a sequence of garden improvements, one at a time.
+   Pure background progress: persisted in localStorage, zero gameplay effect. */
+const GARDEN_COSTS = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 8];
+function gardenBought() { return Math.min(GARDEN_COSTS.length, Number(localStorage.getItem('ml_garden') || 0)); }
+function gardenSpent(n) { return GARDEN_COSTS.slice(0, n).reduce((a, b) => a + b, 0); }
+function gardenSceneSVG(bought) {
+  const s = (i) => (bought >= i ? '' : ' style="display:none"');
+  return `<svg viewBox="0 0 400 250">
+  <defs><linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2b3a6e"/><stop offset="100%" stop-color="#4a6ea8"/></linearGradient>
+  <linearGradient id="gGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2e7d4f"/><stop offset="100%" stop-color="#17452a"/></linearGradient></defs>
+  <rect width="400" height="250" fill="url(#gSky)"/>
+  <circle cx="348" cy="36" r="19" fill="#ffd93b"/><g fill="#fff" opacity=".85"><ellipse cx="72" cy="34" rx="30" ry="10"/><ellipse cx="98" cy="27" rx="22" ry="9"/><ellipse cx="238" cy="22" rx="24" ry="8"/></g>
+  <path d="M0 168 Q90 138 200 162 T400 156 V250 H0 Z" fill="url(#gGround)"/>
+  <g${s(9)} fill="#e8e4da"><path d="M6 172h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7l3.5 8 3.5-8h7" opacity=".9"/><rect x="0" y="176" width="400" height="4"/></g>
+  <g${s(3)} fill="#b8b8c7"><ellipse cx="200" cy="238" rx="17" ry="5.5"/><ellipse cx="198" cy="224" rx="14" ry="5"/><ellipse cx="202" cy="211" rx="11" ry="4.4"/><ellipse cx="199" cy="199" rx="8.5" ry="3.8"/></g>
+  <g${s(1)}><g stroke="#2fbf5a" stroke-width="2.4"><path d="M36 214v-13M52 216v-15M68 214v-12"/></g><circle cx="36" cy="197" r="6.5" fill="#ff5d8f"/><circle cx="52" cy="196" r="7" fill="#f43f3f"/><circle cx="68" cy="198" r="6" fill="#ffd93b"/><circle cx="36" cy="197" r="2.2" fill="#fff"/><circle cx="52" cy="196" r="2.4" fill="#ffe9a8"/><circle cx="68" cy="198" r="2" fill="#fff"/></g>
+  <g${s(2)}><g stroke="#2fbf5a" stroke-width="2.4"><path d="M330 216v-14M348 218v-16M366 216v-13"/></g><path d="M324 202c0-6 3-9 6-9s6 3 6 9c0 5-3 7-6 7s-6-2-6-7zM342 202c0-6 3-9 6-9s6 3 6 9c0 5-3 7-6 7s-6-2-6-7zM360 203c0-6 3-9 6-9s6 3 6 9c0 5-3 7-6 7s-6-2-6-7z" fill="#9254de"/><path d="M330 193v9M348 193v9M366 194v9" stroke="#b983ff" stroke-width="2"/></g>
+  <g${s(6)}><rect x="52" y="118" width="9" height="58" rx="3" fill="#7a4a21"/><circle cx="56" cy="96" r="34" fill="#2e7d4f"/><circle cx="34" cy="108" r="22" fill="#37a05c"/><circle cx="79" cy="108" r="21" fill="#37a05c"/><g fill="#f43f3f"><circle cx="42" cy="92" r="4.4"/><circle cx="64" cy="82" r="4.4"/><circle cx="72" cy="102" r="4.4"/><circle cx="50" cy="110" r="4.4"/><circle cx="33" cy="104" r="3.8"/></g></g>
+  <g${s(11)}><rect x="30" y="88" width="52" height="32" rx="3" fill="#b07a3f"/><path d="M24 90l32-17 32 17z" fill="#7c4f1e"/><rect x="48" y="98" width="14" height="13" rx="2" fill="#ffe98a"/><path d="M56 120v52M49 132h14M49 146h14M49 160h14" stroke="#96622e" stroke-width="3.4"/></g>
+  <g${s(5)}><rect x="302" y="128" width="5" height="48" fill="#7a4a21"/><rect x="288" y="102" width="34" height="27" rx="3" fill="#d97742"/><path d="M283 104l22-15 22 15z" fill="#9a4a1f"/><circle cx="305" cy="116" r="5.5" fill="#3a2410"/></g>
+  <g${s(4)}><rect x="148" y="182" width="64" height="7" rx="3" fill="#96622e"/><rect x="144" y="164" width="72" height="6" rx="3" fill="#b07a3f"/><rect x="152" y="189" width="6" height="17" fill="#7a4a21"/><rect x="202" y="189" width="6" height="17" fill="#7a4a21"/><rect x="150" y="170" width="5" height="13" fill="#7a4a21"/><rect x="205" y="170" width="5" height="13" fill="#7a4a21"/></g>
+  <g${s(7)}><ellipse cx="322" cy="226" rx="50" ry="14" fill="#54a0ff"/><ellipse cx="322" cy="224" rx="42" ry="10.5" fill="#8fd0ff"/><circle cx="306" cy="222" r="5" fill="#2fbf5a"/><circle cx="338" cy="227" r="4" fill="#2fbf5a"/><circle cx="322" cy="220" r="3" fill="#ff8fb3"/></g>
+  <g${s(10)}><ellipse cx="200" cy="196" rx="27" ry="7" fill="#9db2c8"/><rect x="193" y="176" width="14" height="17" fill="#b8c9da"/><ellipse cx="200" cy="175" rx="11" ry="4" fill="#9db2c8"/><path d="M200 172c-2-12-8-18-14-22M200 172c0-13 4-20 9-25M200 172c2-11 9-16 15-19" stroke="#8fd0ff" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#cfeeff"><circle cx="186" cy="148" r="2.2"/><circle cx="209" cy="145" r="2.2"/><circle cx="215" cy="151" r="2"/></g></g>
+  <g${s(8)}><path d="M92 118 Q200 152 312 116" stroke="#5d4a2f" stroke-width="2" fill="none"/><g><circle cx="128" cy="130" r="6" fill="#ffd93b"/><circle cx="200" cy="140" r="6" fill="#ffb84d"/><circle cx="274" cy="128" r="6" fill="#ffd93b"/><circle cx="128" cy="130" r="11" fill="#ffd93b" opacity=".25"/><circle cx="200" cy="140" r="11" fill="#ffb84d" opacity=".25"/><circle cx="274" cy="128" r="11" fill="#ffd93b" opacity=".25"/></g></g>
+  <g${s(12)} fill="none" stroke-linecap="round"><path d="M52 168a148 148 0 0 1 296 0" stroke="#ff5252" stroke-width="7"/><path d="M66 168a134 134 0 0 1 268 0" stroke="#ff9f43" stroke-width="7"/><path d="M80 168a120 120 0 0 1 240 0" stroke="#feca57" stroke-width="7"/><path d="M94 168a106 106 0 0 1 212 0" stroke="#2ed573" stroke-width="7"/><path d="M108 168a92 92 0 0 1 184 0" stroke="#54a0ff" stroke-width="7"/><g fill="#fff" stroke="none"><path d="M96 60l1.8 4.4 4.4 1.8-4.4 1.8L96 72.4l-1.8-4.4-4.4-1.8 4.4-1.8zM310 84l1.5 3.7 3.7 1.5-3.7 1.5-1.5 3.7-1.5-3.7-3.7-1.5 3.7-1.5z"/></g></g>
+  </svg>`;
+}
 
 const App = {
   state: null, levelsWonToday: Number(localStorage.getItem('ml_won_' + new Date().toISOString().slice(0, 10)) || 0),
@@ -1500,6 +1964,7 @@ const App = {
     this.renderMarket();
     this.renderWallet();
     this.renderRank();
+    this.renderGarden();
     this.renderQuest();
     if (!silent) this.tickTimers();
   },
@@ -1626,6 +2091,48 @@ const App = {
       <div class="row tx"><span>${t('rec_streak')}</span><b>${p.streak}</b></div>`;
   },
 
+  renderGarden() {
+    const p = this.state.player;
+    const totalStars = Object.values(p.stars).reduce((a, b) => a + b, 0);
+    const bought = gardenBought();
+    const avail = totalStars - gardenSpent(bought);
+    $('#gardenStars').textContent = avail + ' ⭐';
+    $('#gardenScene').innerHTML = gardenSceneSVG(bought);
+    const steps = $('#gardenSteps');
+    steps.innerHTML = '';
+    GARDEN_COSTS.forEach((cost, i) => {
+      const row = document.createElement('div');
+      row.className = 'gstep';
+      const owned = i < bought, next = i === bought;
+      row.innerHTML = `<span>${t('garden_step_' + (i + 1))}</span>` +
+        (owned ? `<b class="pos">${t('garden_done')}</b>` : `<span class="cost">⭐ ${cost}</span>`);
+      if (next) {
+        const btn = document.createElement('button');
+        btn.className = 'buyBtn'; btn.textContent = t('garden_buy');
+        btn.disabled = avail < cost;
+        btn.addEventListener('click', () => this.buyGarden());
+        row.appendChild(btn);
+      }
+      steps.appendChild(row);
+    });
+    if (bought >= GARDEN_COSTS.length) {
+      const done = document.createElement('p');
+      done.className = 'muted'; done.style.textAlign = 'center'; done.textContent = t('garden_maxed');
+      steps.appendChild(done);
+    }
+  },
+
+  buyGarden() {
+    const p = this.state.player;
+    const totalStars = Object.values(p.stars).reduce((a, b) => a + b, 0);
+    const bought = gardenBought();
+    if (bought >= GARDEN_COSTS.length) return;
+    if (totalStars - gardenSpent(bought) < GARDEN_COSTS[bought]) return;
+    localStorage.setItem('ml_garden', bought + 1);
+    AudioFX.ensure(); AudioFX.coin();
+    this.renderGarden();
+  },
+
   openIntro(level) {
     const p = this.state.player;
     if (p.lives <= 0) { this.showNoLives(); return; }
@@ -1633,10 +2140,14 @@ const App = {
     const cfg = levelConfig(level);
     $('#introTitle').textContent = t('level', { n: level }) + (cfg.boss ? t('boss_tag') : '');
     $('#introTheme').textContent = themeName(cfg);
-    const label = (g) => g.kind === 'collect' ? t('goal_collect', { fruit: FRUITS[g.fruit], n: g.need }) :
+    // Board shape silhouette: a mini-map of the playable tiles
+    $('#introShape').innerHTML = (SHAPES[cfg.shape] || SHAPES.full).join('').split('')
+      .map((ch) => `<i class="${ch === '#' ? 'on' : ''}"></i>`).join('');
+    const label = (g) => (g.kind === 'collect' ? fruitIcon(g.fruit) : obstacleIcon(g.kind)) + ' ' +
+      (g.kind === 'collect' ? t('goal_collect', { n: g.need }) :
       g.kind === 'vase' ? t('goal_vase', { n: g.need }) :
       g.kind === 'stone' ? t('goal_stone', { n: g.need }) :
-      g.kind === 'grass' ? t('goal_grass', { n: g.need }) : t('goal_ice', { n: g.need });
+      g.kind === 'grass' ? t('goal_grass', { n: g.need }) : t('goal_ice', { n: g.need }));
     $('#introGoals').innerHTML = cfg.goals.map((g) =>
       `<div class="goal" style="display:inline-block;margin:3px">${label(g)}</div>`).join('') +
       `<div class="muted">${t('shape_' + cfg.shape)}</div>` +
@@ -1726,7 +2237,7 @@ $('#ageConfirm').addEventListener('click', () => {
 });
 $('#playBtn').addEventListener('click', () => { AudioFX.ensure(); AudioFX.click(); if (App.state) App.openIntro(App.state.player.highestLevel + 1); });
 $('#introClose').addEventListener('click', () => closeModal('#introModal'));
-$('#quitBtn').addEventListener('click', () => { Game.active = false; switchTab('home'); $$('nav.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'home')); });
+$('#quitBtn').addEventListener('click', () => { Game.active = false; Game.clearHint(); Game.stopTutorial(); switchTab('home'); $$('nav.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'home')); });
 $('#endNext').addEventListener('click', () => {
   closeModal('#endModal');
   if (Game.goalsDone()) App.openIntro(Game.level + 1);
