@@ -58,11 +58,13 @@ Browser (PWA)                Netlify                       External services
 ### 2. Stripe (TEST mode)
 1. Reconnect the Stripe connector if asked, and make sure you are in **Test mode**
    (toggle in the Stripe dashboard — test keys start with `sk_test_`).
-2. Create a product **MATCHLIFE Lives** with four one-time prices:
-   Life x1 **$1.49**, Pack 3 **$3.99**, Pack 5 **$5.99**, Pack 10 **$9.99**.
-   Copy each price ID (`price_...`).
-   *(These were not pre-created: the Stripe connection needed reauthorization.
-   Product/price IDs will be filled in here once created.)*
+2. Product **MATCHLIFE Lives** — ALREADY CREATED in test mode on 2026-12-01
+   (product `prod_VjNY1IR4XNTn1K`), with four one-time prices:
+   - Life x1 **$1.49** → `price_1UhunqKEv2cDrBLRpGNSIcSM`
+   - Pack 3 **$3.99** → `price_1UhunrKEv2cDrBLRTnP9hNIn`
+   - Pack 5 **$5.99** → `price_1UhunrKEv2cDrBLRGGiU0A8h`
+   - Pack 10 **$9.99** → `price_1UhunsKEv2cDrBLRCONZIlwF`
+   (Same IDs are pre-filled in `.env.example`.)
 3. **Developers → API keys**: copy the test secret key (`sk_test_...`).
 4. Webhooks come in step 4, after the Netlify URL exists.
 
