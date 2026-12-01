@@ -51,6 +51,9 @@ main{flex:1;padding:10px;overflow-y:auto;}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;}
 /* Trail */
 .trail{display:flex;flex-direction:column;align-items:center;gap:0;padding:10px 0 30px;}
+.playbar{position:sticky;bottom:12px;display:flex;justify-content:center;z-index:6;padding:0 6px;}
+.playBig{font-size:22px;font-weight:800;letter-spacing:.5px;padding:16px 34px;border-radius:999px;background:linear-gradient(180deg,#ffd34d,#f5a623);color:#231a00;border:none;box-shadow:0 6px 22px rgba(245,166,35,.45),0 2px 0 #b97a0e;cursor:pointer;width:min(94vw,430px);}
+.playBig:active{transform:scale(.97);}
 .node{width:64px;height:64px;border-radius:50%;border:3px solid #3a3a6e;background:var(--panel2);
   display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:18px;
   cursor:pointer;position:relative;z-index:2;}
@@ -157,6 +160,7 @@ tr.me td{font-weight:800;color:var(--gold);}
       </div>
       <h3 style="margin:14px 2px 0">🌈 Garden Trail</h3>
       <div class="trail" id="trail"></div>
+      <div class="playbar"><button class="playBig" id="playBtn">▶ PLAY · LEVEL <span id="playLevel">1</span></button></div>
     </section>
 
     <!-- GAME -->
@@ -1057,6 +1061,7 @@ const App = {
     if (p.boosters) Game.boosters = { ...Game.boosters, ...p.boosters };
     this.renderNextLife();
     this.renderTrail();
+    if (!this._jumpedOnce) { this._jumpedOnce = true; if ($('#screen-home').classList.contains('active')) this.jumpToCurrent(); }
     this.renderMarket();
     this.renderWallet();
     this.renderRank();
@@ -1087,8 +1092,13 @@ const App = {
     }, 1000);
   },
 
+  jumpToCurrent() {
+    setTimeout(() => { const n = document.querySelector('.node.current'); if (n) n.scrollIntoView({ block: 'center' }); }, 80);
+  },
+
   renderTrail() {
     const p = this.state.player;
+    $('#playLevel').textContent = p.highestLevel + 1;
     const trail = $('#trail'); trail.innerHTML = '';
     const total = Math.max(20, p.highestLevel + 6);
     for (let lv = total; lv >= 1; lv--) {
@@ -1245,9 +1255,11 @@ function switchTab(tab) {
   $('#screen-' + tab).classList.add('active');
   $$('nav.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
   window.scrollTo(0, 0);
+  if (tab === 'home') App.jumpToCurrent();
 }
 $$('nav.tabs button').forEach((b) => b.addEventListener('click', () => { AudioFX.ensure(); AudioFX.click(); switchTab(b.dataset.tab); }));
 $('#startBtn').addEventListener('click', () => App.startPending());
+$('#playBtn').addEventListener('click', () => { AudioFX.ensure(); AudioFX.click(); if (App.state) App.openIntro(App.state.player.highestLevel + 1); });
 $('#introClose').addEventListener('click', () => closeModal('#introModal'));
 $('#quitBtn').addEventListener('click', () => { Game.active = false; switchTab('home'); $$('nav.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'home')); });
 $('#endNext').addEventListener('click', () => {
