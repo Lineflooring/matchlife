@@ -68,6 +68,22 @@ Browser (PWA)                Netlify                       External services
 3. **Developers → API keys**: copy the test secret key (`sk_test_...`).
 4. Webhooks come in step 4, after the Netlify URL exists.
 
+#### TEST Payment Links (created 2026-12-01, test mode only)
+
+One Stripe Payment Link per price, for testing card checkout on the static
+GitHub Pages build (no server functions needed). The game's card-buy buttons
+open these links in a new tab (see `PAYMENT_LINKS` in `index.html`).
+**They do NOT credit lives automatically** — a Payment Link carries no player
+id, so automatic crediting still needs the Netlify functions + webhook below.
+
+- Life x1 **$1.49** → https://buy.stripe.com/test_eVqdRaei49Dp9wu5sR4sE00
+- Pack 3 **$3.99** → https://buy.stripe.com/test_4gMdRab5S7vhbEC3kJ4sE01
+- Pack 5 **$5.99** → https://buy.stripe.com/test_5kQ8wQ6PC16TcIG8F34sE02
+- Pack 10 **$9.99** → https://buy.stripe.com/test_4gMeVegqcg1NcIG9J74sE03
+
+Pay on those pages with the Stripe test card **4242 4242 4242 4242**,
+any future date, any CVC. No real money moves in test mode.
+
 ### 3. Netlify (hosting) — one click
 [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/Lineflooring/matchlife)
 

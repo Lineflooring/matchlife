@@ -332,6 +332,21 @@ const AudioFX = {
   },
 };
 
+/* ===================== STRIPE TEST PAYMENT LINKS =====================
+   TEST-mode Stripe Payment Links for card purchases (created 2026-12-01).
+   When a quantity has a link here, the card-buy button opens that link in
+   a new tab instead of calling the Netlify create-checkout function.
+   NOTE: Payment Links cannot credit lives automatically (no player id),
+   so test purchases are for checkout testing only. Automatic crediting
+   comes with the Netlify functions + webhook in production.
+   Set a value to null to fall back to the Netlify function for it. */
+const PAYMENT_LINKS = {
+  1: 'https://buy.stripe.com/test_eVqdRaei49Dp9wu5sR4sE00',
+  3: 'https://buy.stripe.com/test_4gMdRab5S7vhbEC3kJ4sE01',
+  5: 'https://buy.stripe.com/test_5kQ8wQ6PC16TcIG8F34sE02',
+  10: 'https://buy.stripe.com/test_4gMeVegqcg1NcIG9J74sE03',
+};
+
 /* ============================== API LAYER ==============================
    Tries the Netlify functions (Supabase-backed). If they are unreachable
    (plain static preview, functions not configured), falls back to a full
@@ -368,6 +383,8 @@ const API = {
     return LocalSim.action(this.playerId, this.playerName, action, payload);
   },
   async checkout(quantity) {
+    const link = (typeof PAYMENT_LINKS !== 'undefined') ? PAYMENT_LINKS[quantity] : null;
+    if (link) { window.open(link, '_blank', 'noopener'); return; }
     const r = await this.call('/create-checkout', { method: 'POST', body: JSON.stringify({ playerId: this.playerId, quantity }) });
     if (r.url) window.location.href = r.url;
   },
