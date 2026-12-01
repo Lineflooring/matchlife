@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>MATCHLIFE - Match-3 Lives Game</title>
+<meta name="description" content="MATCHLIFE: the match-3 fruit puzzle where lives are traded between players. Play, earn Life Tokens, sell them, keep 50%.">
+<meta name="theme-color" content="#0b0b1a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MATCHLIFE">
+<style>
+:root{
+  --bg:#0b0b1a; --panel:#171730; --panel2:#1f1f3d; --gold:#f5c542; --pink:#ff4d8d;
+  --green:#37d67a; --red:#ff5252; --text:#f2f2fa; --muted:#9a9ac0; --accent:#7c5cff;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+  overscroll-behavior:none; touch-action:manipulation;}
+#app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;
+  background:radial-gradient(1200px 600px at 50% -10%, #232355 0%, var(--bg) 55%);}
+header{position:sticky;top:0;z-index:30;background:rgba(11,11,26,.92);backdrop-filter:blur(6px);
+  padding:8px 10px;border-bottom:1px solid #26264a;}
+.hud{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;}
+.chip{background:var(--panel2);border:1px solid #30305c;border-radius:999px;padding:4px 10px;
+  font-size:13px;display:inline-flex;gap:5px;align-items:center;white-space:nowrap;}
+.chip b{color:var(--gold);}
+.logo{font-weight:900;letter-spacing:1px;font-size:19px;
+  background:linear-gradient(90deg,var(--gold),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent;}
+nav.tabs{display:flex;gap:6px;padding:8px 10px 0;}
+nav.tabs button{flex:1;background:var(--panel);color:var(--muted);border:1px solid #2c2c55;
+  border-radius:12px;padding:9px 4px;font-size:14px;font-weight:700;cursor:pointer;}
+nav.tabs button.active{color:#0b0b1a;background:var(--gold);border-color:var(--gold);}
+main{flex:1;padding:10px;overflow-y:auto;}
+.screen{display:none;}
+.screen.active{display:block;}
+.btn{background:linear-gradient(180deg,#ffd964,var(--gold));color:#221a00;border:none;border-radius:14px;
+  padding:12px 18px;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #a97e12;width:100%;}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #a97e12;}
+.btn.secondary{background:var(--panel2);color:var(--text);box-shadow:none;border:1px solid #3a3a6e;}
+.btn.pink{background:linear-gradient(180deg,#ff77ab,var(--pink));color:#2b0014;box-shadow:0 4px 0 #a11c4e;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.card{background:var(--panel);border:1px solid #2c2c55;border-radius:16px;padding:12px;margin-bottom:10px;}
+.card h3{margin:0 0 8px;font-size:16px;}
+.muted{color:var(--muted);font-size:13px;}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+/* Trail */
+.trail{display:flex;flex-direction:column;align-items:center;gap:0;padding:10px 0 30px;}
+.node{width:64px;height:64px;border-radius:50%;border:3px solid #3a3a6e;background:var(--panel2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:18px;
+  cursor:pointer;position:relative;z-index:2;}
+.node.done{background:linear-gradient(180deg,#2e7d4f,#1d5c39);border-color:var(--green);}
+.node.current{background:linear-gradient(180deg,#ffd964,var(--gold));color:#221a00;border-color:#fff;
+  box-shadow:0 0 0 6px rgba(245,197,66,.25);animation:pulse 1.4s infinite;}
+.node.locked{opacity:.45;cursor:not-allowed;}
+.node .stars{font-size:10px;line-height:1;}
+.connector{width:6px;height:26px;background:repeating-linear-gradient(180deg,#3a3a6e 0 6px,transparent 6px 12px);}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.mascot{font-size:44px;text-align:center;}
+.bubble{background:#fff;color:#222;border-radius:14px;padding:8px 12px;font-size:14px;position:relative;margin:6px 20px;}
+.bubble:after{content:'';position:absolute;bottom:-8px;left:50%;margin-left:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0;}
+/* Board */
+#boardWrap{display:flex;flex-direction:column;align-items:center;gap:8px;}
+#goals{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+.goal{background:var(--panel2);border:1px solid #3a3a6e;border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;}
+.goal.done{border-color:var(--green);color:var(--green);}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:min(94vw,430px);
+  background:#10102a;padding:6px;border-radius:16px;border:1px solid #2c2c55;touch-action:none;user-select:none;}
+.cell{aspect-ratio:1;border-radius:10px;background:#1d1d3d;display:flex;align-items:center;justify-content:center;
+  font-size:clamp(19px,6.4vw,30px);cursor:pointer;position:relative;transition:transform .08s;}
+.cell.sel{outline:3px solid var(--gold);transform:scale(1.08);z-index:2;}
+.cell .hp{position:absolute;top:1px;right:4px;font-size:10px;color:#ffd9d9;font-weight:900;text-shadow:0 1px 2px #000;}
+.cell.obstacle{background:#2a2140;}
+.cell.iced:after{content:'❄';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:.8em;background:rgba(150,210,255,.28);border-radius:10px;}
+.cell.special{filter:drop-shadow(0 0 6px var(--gold));}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.shake{animation:shake .35s;}
+#movesBar{font-size:16px;font-weight:800;}
+#scoreBar{color:var(--gold);font-weight:800;}
+/* Marketplace */
+.listing{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);
+  border:1px solid #3a3a6e;border-radius:14px;padding:10px;margin-bottom:8px;}
+.badge{background:var(--pink);color:#fff;font-size:10px;font-weight:900;border-radius:6px;padding:2px 6px;margin-left:6px;}
+.price{color:var(--gold);font-weight:900;font-size:17px;}
+.buyBtn{background:var(--green);border:none;color:#06280f;font-weight:900;border-radius:10px;padding:9px 14px;cursor:pointer;}
+.buyBtn.alt{background:var(--accent);color:#fff;}
+select,input[type=number]{background:var(--panel2);color:var(--text);border:1px solid #3a3a6e;border-radius:10px;padding:9px;font-size:15px;}
+.tx{border-bottom:1px solid #26264a;padding:7px 0;font-size:13px;}
+.tx:last-child{border-bottom:none;}
+.pos{color:var(--green);} .neg{color:var(--red);}
+/* Ranking */
+table.rank{width:100%;border-collapse:collapse;font-size:14px;}
+table.rank td,table.rank th{padding:7px 6px;border-bottom:1px solid #26264a;text-align:left;}
+tr.me{background:rgba(245,197,66,.14);}
+tr.me td{font-weight:800;color:var(--gold);}
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(4,4,12,.78);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;}
+.modal.open{display:flex;}
+.modal .box{background:var(--panel);border:1px solid #3a3a6e;border-radius:20px;padding:18px;max-width:420px;width:100%;
+  max-height:88dvh;overflow-y:auto;text-align:center;}
+.modal h2{margin:4px 0 10px;}
+.starsBig{font-size:34px;letter-spacing:4px;}
+#installHint{display:none;background:linear-gradient(90deg,#2b2b5e,#3d2b5e);border-top:1px solid #4a4a8a;
+  padding:10px 12px;font-size:13.5px;align-items:center;gap:10px;}
+#installHint.show{display:flex;}
+#installHint button{background:var(--gold);border:none;border-radius:9px;font-weight:800;padding:7px 12px;cursor:pointer;}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:#22224a;color:#fff;
+  border:1px solid var(--gold);padding:10px 16px;border-radius:999px;font-weight:700;z-index:99;transition:transform .3s;max-width:92vw;text-align:center;}
+#toast.show{transform:translateX(-50%) translateY(0);}
+.demoTag{background:#5c1a1a;color:#ffb3b3;font-size:10px;font-weight:900;border-radius:5px;padding:1px 5px;vertical-align:middle;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="hud">
+      <span class="logo">MATCHLIFE</span>
+      <span class="chip" id="hudLives">❤️ <b>5</b></span>
+      <span class="chip" id="hudTokens">🎟️ <b>0</b></span>
+      <span class="chip" id="hudWallet">💰 <b>$5.00</b> <span class="demoTag">DEMO</span></span>
+      <button class="chip" id="soundBtn" style="cursor:pointer">🔊</button>
+    </div>
+    <div class="muted" id="hudNextLife" style="margin-top:4px"></div>
+  </header>
+  <nav class="tabs">
+    <button data-tab="home" class="active">🗺️ Trail</button>
+    <button data-tab="market">🛒 Market</button>
+    <button data-tab="wallet">👛 Wallet</button>
+    <button data-tab="rank">🏆 Rank</button>
+  </nav>
+  <main>
+    <!-- HOME / TRAIL -->
+    <section id="screen-home" class="screen active">
+      <div class="card">
+        <div class="mascot" id="mascotFace">🦊</div>
+        <div class="bubble" id="mascotTalk">Hi! I am Foxy. Beat levels, earn Life Tokens and sell them to other players!</div>
+        <div class="row" style="margin-top:10px">
+          <span class="muted" id="chaseLine">Loading your ranking...</span>
+          <span class="chip">🔥 Streak <b id="streakVal">0</b></span>
+        </div>
+      </div>
+      <div class="card" id="questCard">
+        <h3>📅 Daily Quest</h3>
+        <div class="row"><span id="questText">Win 3 levels today: 0/3</span><b class="price">+1 🎟️</b></div>
+        <button class="btn secondary" id="claimQuestBtn" disabled style="margin-top:8px">Claim token</button>
+      </div>
+      <div class="card">
+        <h3>👥 Invite friends, earn tokens</h3>
+        <p class="muted" style="margin:4px 0">Your code: <b id="refCode" style="color:var(--gold)">...</b> · Friends joined: <b id="refCount">0</b></p>
+        <button class="btn secondary" id="refBtn">Simulate a friend joining (demo)</button>
+      </div>
+      <h3 style="margin:14px 2px 0">🌈 Garden Trail</h3>
+      <div class="trail" id="trail"></div>
+    </section>
+
+    <!-- GAME -->
+    <section id="screen-game" class="screen">
+      <div id="boardWrap">
+        <div class="row" style="width:min(94vw,430px)">
+          <span id="movesBar">Moves: 25</span><span id="scoreBar">Score: 0</span>
+          <button class="btn secondary" id="quitBtn" style="width:auto;padding:7px 12px">✕ Quit</button>
+        </div>
+        <div id="goals"></div>
+        <div id="board"></div>
+        <div class="row" style="width:min(94vw,430px)">
+          <button class="btn secondary booster" data-boost="hammer">🔨 <span id="bHammer">1</span></button>
+          <button class="btn secondary booster" data-boost="shuffle">🔀 <span id="bShuffle">1</span></button>
+          <button class="btn secondary booster" data-boost="moves">➕5 <span id="bMoves">1</span></button>
+        </div>
+        <p class="muted" style="text-align:center;margin:2px">Match 4 = 🚀 rocket · Match 5 = 🌈 color bomb · L/T = 💣 bomb.<br>Swap two specials together for mega combos!</p>
+      </div>
+    </section>
+
+    <!-- MARKET -->
+    <section id="screen-market" class="screen">
+      <div class="card">
+        <h3>⚡ Need lives now?</h3>
+        <p class="muted" style="margin:0 0 8px">Lives are sold by other players. Every sale splits 50% to the seller and 50% to the platform.</p>
+        <div id="packList"></div>
+      </div>
+      <div class="card">
+        <h3>🎟️ Sell your Life Tokens</h3>
+        <p class="muted" style="margin:0 0 8px">You have <b id="sellTokens" style="color:var(--gold)">0</b> tokens in the Life Bank.</p>
+        <div class="row">
+          <select id="sellQty"><option value="1">1 life</option><option value="3">Pack 3</option><option value="5">Pack 5</option><option value="10">Pack 10</option></select>
+          <input type="number" id="sellPrice" step="0.01" min="0.75" value="1.49" style="width:100px">
+          <button class="buyBtn" id="sellBtn">List</button>
+        </div>
+        <div id="myListings" style="margin-top:8px"></div>
+      </div>
+      <h3 style="margin:12px 2px 6px">Single lives from players</h3>
+      <div id="singleList"></div>
+    </section>
+
+    <!-- WALLET -->
+    <section id="screen-wallet" class="screen">
+      <div class="card" style="text-align:center">
+        <div class="muted">Demo wallet balance <span class="demoTag">SIMULATED</span></div>
+        <div style="font-size:34px;font-weight:900;color:var(--gold)" id="walletBalance">$5.00</div>
+        <div class="row" style="justify-content:center;gap:18px">
+          <span class="muted">Total earned: <b class="pos" id="walletEarned">$0.00</b></span>
+          <span class="muted">Platform fees: <b id="walletFees">$0.00</b></span>
+        </div>
+        <button class="btn" disabled style="margin-top:10px">Withdraw (real payouts in phase 2)</button>
+        <p class="muted">Real-money checkout is wired through Stripe TEST mode in the Market packs.</p>
+      </div>
+      <div class="card"><h3>History</h3><div id="txList"></div></div>
+    </section>
+
+    <!-- RANK -->
+    <section id="screen-rank" class="screen">
+      <div class="card">
+        <h3>🏆 Top Players</h3>
+        <table class="rank" id="rankPlayers"></table>
+      </div>
+      <div class="card">
+        <h3>💸 Top Earners (selling lives)</h3>
+        <table class="rank" id="rankEarners"></table>
+      </div>
+      <div class="card">
+        <h3>📊 Your records</h3>
+        <div id="records"></div>
+      </div>
+    </section>
+  </main>
+  <div id="installHint">
+    <span id="installText">📲 Install MATCHLIFE on your home screen for one-tap play!</span>
+    <button id="installBtn">Install</button>
+    <button id="installClose" style="background:transparent;color:var(--muted);border:1px solid #4a4a8a">✕</button>
+  </div>
+</div>
+
+<!-- Level intro modal -->
+<div class="modal" id="introModal"><div class="box">
+  <h2 id="introTitle">Level 1</h2>
+  <div id="introGoals"></div>
+  <p class="muted" id="introMoves"></p>
+  <button class="btn" id="startBtn">▶ Play (1 ❤️ on fail)</button>
+  <button class="btn secondary" id="introClose" style="margin-top:8px">Back</button>
+</div></div>
+
+<!-- Win / fail modal -->
+<div class="modal" id="endModal"><div class="box">
+  <div style="font-size:46px" id="endEmoji">🎉</div>
+  <h2 id="endTitle">Level complete!</h2>
+  <div class="starsBig" id="endStars"></div>
+  <p id="endText"></p>
+  <button class="btn" id="endNext">Next ▶</button>
+  <button class="btn secondary" id="endMap" style="margin-top:8px">🗺️ Back to trail</button>
+</div></div>
+
+<!-- Out of lives modal -->
+<div class="modal" id="noLivesModal"><div class="box">
+  <div style="font-size:46px">💔</div>
+  <h2>Out of lives!</h2>
+  <p class="muted">Players are selling lives right now. Do not wait, keep playing:</p>
+  <div id="noLivesPacks"></div>
+  <p class="muted" id="noLivesTimer"></p>
+  <button class="btn secondary" id="noLivesClose">Wait for a free life</button>
+</div></div>
+
+<!-- Guided first sale modal -->
+<div class="modal" id="guidedModal"><div class="box">
+  <div style="font-size:46px">🎟️💰</div>
+  <h2>Your first Life Token!</h2>
+  <p>Kenji wants to buy it right now for <b class="price">$1.49</b>.<br>
+  You keep 50%: <b class="pos">$0.74</b> · Platform 50%: $0.75</p>
+  <button class="btn pink" id="guidedSell">Sell it now</button>
+  <button class="btn secondary" id="guidedKeep" style="margin-top:8px">Keep the token</button>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ============================== UTILITIES ============================== */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const money = (c) => '$' + (c / 100).toFixed(2);
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() :
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+    const r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  }));
+function toast(msg, ms = 2600) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+/* ============================== AUDIO (WebAudio synth) ============================== */
+const AudioFX = {
+  ctx: null, musicOn: true, sfxOn: true, musicTimer: null, step: 0,
+  ensure() {
+    if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* no audio */ } }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(freq, dur = 0.12, type = 'sine', vol = 0.16, when = 0, slide = 0) {
+    if (!this.ctx || !this.sfxOn) return;
+    const t0 = this.ctx.currentTime + when;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g).connect(this.ctx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  },
+  pop(combo = 1) { this.tone(420 + combo * 70, 0.1, 'triangle', 0.2); this.tone(640 + combo * 90, 0.12, 'sine', 0.14, 0.03); },
+  swap() { this.tone(300, 0.07, 'sine', 0.1, 0, 160); },
+  bad() { this.tone(160, 0.16, 'sawtooth', 0.1, 0, -60); },
+  crack() { this.tone(190, 0.06, 'square', 0.16); this.tone(120, 0.08, 'square', 0.12, 0.04); },
+  blast() { this.tone(120, 0.3, 'sawtooth', 0.2, 0, -70); this.tone(700, 0.2, 'triangle', 0.14, 0.02, -400); },
+  rainbow() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.14, 'triangle', 0.16, i * 0.05)); },
+  coin() { this.tone(988, 0.08, 'square', 0.1); this.tone(1319, 0.14, 'square', 0.1, 0.07); },
+  win() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.18, i * 0.09)); },
+  lose() { [392, 330, 262, 196].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.14, i * 0.1)); },
+  click() { this.tone(600, 0.05, 'sine', 0.08); },
+  musicStart() {
+    if (!this.ctx || this.musicTimer) return;
+    const bass = [131, 131, 165, 196, 147, 147, 175, 220];
+    const lead = [262, 330, 392, 330, 294, 370, 440, 370];
+    this.musicTimer = setInterval(() => {
+      if (!this.musicOn || !this.ctx) return;
+      const i = this.step++ % 8;
+      this.tone(bass[i], 0.22, 'triangle', 0.05);
+      if (i % 2 === 0) this.tone(lead[i], 0.18, 'sine', 0.035);
+    }, 240);
+  },
+};
+
+/* ============================== API LAYER ==============================
+   Tries the Netlify functions (Supabase-backed). If they are unreachable
+   (plain static preview, functions not configured), falls back to a full
+   local simulation with the exact same rules in localStorage. */
+const API = {
+  base: '/.netlify/functions',
+  online: null,
+  playerId: localStorage.getItem('ml_playerId'),
+  playerName: localStorage.getItem('ml_playerName') || 'You',
+  init() {
+    if (!this.playerId) { this.playerId = uuid(); localStorage.setItem('ml_playerId', this.playerId); }
+    if (!localStorage.getItem('ml_playerName')) {
+      const n = prompt('Pick your player name for the rankings:', 'Player' + Math.floor(Math.random() * 900 + 100));
+      this.playerName = (n || 'Player').slice(0, 18);
+      localStorage.setItem('ml_playerName', this.playerName);
+    }
+  },
+  async call(path, options = {}) {
+    const res = await fetch(this.base + path, { headers: { 'Content-Type': 'application/json' }, ...options });
+    if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || ('HTTP ' + res.status)); }
+    return res.json();
+  },
+  async getState() {
+    try {
+      const s = await this.call(`/state?playerId=${this.playerId}&name=${encodeURIComponent(this.playerName)}`);
+      this.online = true; return s;
+    } catch (e) { this.online = false; return LocalSim.getState(this.playerId, this.playerName); }
+  },
+  async action(action, payload = {}) {
+    if (this.online) {
+      try { return await this.call('/action', { method: 'POST', body: JSON.stringify({ playerId: this.playerId, name: this.playerName, action, ...payload }) }); }
+      catch (e) { toast('⚠️ ' + e.message); throw e; }
+    }
+    return LocalSim.action(this.playerId, this.playerName, action, payload);
+  },
+  async checkout(quantity) {
+    const r = await this.call('/create-checkout', { method: 'POST', body: JSON.stringify({ playerId: this.playerId, quantity }) });
+    if (r.url) window.location.href = r.url;
+  },
+};
+
+/* ============================== LOCAL SIMULATION (fallback) ============================== */
+const LocalSim = {
+  PACKS: [
+    { quantity: 1, priceCents: 149, label: 'Life x1' },
+    { quantity: 3, priceCents: 399, label: 'Pack 3' },
+    { quantity: 5, priceCents: 599, label: 'Pack 5', badge: 'BEST VALUE' },
+    { quantity: 10, priceCents: 999, label: 'Pack 10', badge: 'BEST PRICE PER LIFE' },
+  ],
+  BOTS: [['Kenji', 4.9], ['Nora', 4.8], ['Marco', 4.7], ['LemonLuna', 5.0], ['BerryQueen', 4.9], ['PixelPete', 4.6], ['Sofia', 4.8], ['Diego', 4.7]],
+  key: 'ml_local_state_v1',
+  load() { try { return JSON.parse(localStorage.getItem(this.key)); } catch (e) { return null; } },
+  save(s) { localStorage.setItem(this.key, JSON.stringify(s)); },
+  fresh(id, name) {
+    return {
+      id, name, lives: 5, livesCap: 5, nextLifeAt: null, regensToday: 0,
+      regenDay: new Date().toISOString().slice(0, 10), tokens: 0, walletCents: 500,
+      earnedCents: 0, platformFeesCents: 0, highestLevel: 0, bestScore: 0, stars: {},
+      streak: 0, lastPlayDay: null, questDay: null, questDone: false,
+      guidedSaleDone: false, earlyTokenDone: false,
+      referralCode: 'ML-' + id.replace(/-/g, '').slice(0, 6).toUpperCase(), referrals: 0,
+      listings: [], tx: [], boosters: { hammer: 1, shuffle: 1, moves: 1 },
+    };
+  },
+  player(id, name) {
+    let s = this.load();
+    if (!s || s.id !== id) { s = this.fresh(id, name); this.save(s); }
+    s.name = name;
+    // regen
+    const now = new Date(), today = now.toISOString().slice(0, 10);
+    if (s.regenDay !== today) { s.regensToday = 0; s.regenDay = today; }
+    if (s.lives >= s.livesCap) s.nextLifeAt = null;
+    else if (s.nextLifeAt) {
+      let next = new Date(s.nextLifeAt).getTime();
+      while (s.lives < s.livesCap && next <= now.getTime()) {
+        s.lives++; s.regensToday++;
+        if (s.lives >= s.livesCap) { s.nextLifeAt = null; break; }
+        next += [30, 45, 60][Math.min(s.regensToday, 2)] * 60000;
+        s.nextLifeAt = new Date(next).toISOString();
+      }
+    }
+    this.save(s); return s;
+  },
+  botListings() {
+    const out = [];
+    this.PACKS.forEach((p, i) => out.push({
+      id: 'bot-pack-' + p.quantity, sellerId: 'bot', sellerName: this.BOTS[i % 8][0],
+      sellerRating: this.BOTS[i % 8][1], quantity: p.quantity, priceCents: p.priceCents, badge: p.badge || null, isBot: true,
+    }));
+    [99, 129, 149, 189].forEach((price, i) => out.push({
+      id: 'bot-single-' + i, sellerId: 'bot', sellerName: this.BOTS[(i + 3) % 8][0],
+      sellerRating: this.BOTS[(i + 3) % 8][1], quantity: 1, priceCents: price, badge: null, isBot: true,
+    }));
+    return out;
+  },
+  tx(s, t) { s.tx.unshift({ createdAt: new Date().toISOString(), amountCents: 0, sellerShareCents: 0, platformShareCents: 0, livesDelta: 0, tokensDelta: 0, ...t }); s.tx = s.tx.slice(0, 40); },
+  credit(s, qty) {
+    const room = Math.max(0, s.livesCap - s.lives);
+    const ld = Math.min(room, qty), td = qty - ld;
+    s.lives += ld; s.tokens += td; if (s.lives >= s.livesCap) s.nextLifeAt = null;
+    return { livesDelta: ld, tokensDelta: td };
+  },
+  getState(id, name) {
+    const s = this.player(id, name);
+    const listings = [...this.botListings(), ...s.listings.map((l) => ({ ...l, sellerName: 'Another player', sellerRating: 5.0, isBot: false }))];
+    return Promise.resolve({
+      player: {
+        id: s.id, name: s.name, lives: s.lives, livesCap: s.livesCap, nextLifeAt: s.nextLifeAt,
+        tokens: s.tokens, walletCents: s.walletCents, earnedCents: s.earnedCents,
+        platformFeesCents: s.platformFeesCents, highestLevel: s.highestLevel, bestScore: s.bestScore,
+        stars: s.stars, streak: s.streak, questDone: s.questDone, guidedSaleDone: s.guidedSaleDone,
+        referralCode: s.referralCode, referrals: s.referrals, boosters: s.boosters,
+      },
+      listings, myListings: [], transactions: s.tx, packs: this.PACKS, local: true,
+    });
+  },
+  action(id, name, action, p = {}) {
+    const s = this.player(id, name);
+    const today = new Date().toISOString().slice(0, 10);
+    const done = (message) => { this.save(s); return Promise.resolve({ ok: true, message }); };
+    const fail = (message) => Promise.reject(new Error(message));
+    switch (action) {
+      case 'startLevel': return s.lives > 0 ? done('Level started') : fail('No lives left');
+      case 'finishLevel': {
+        if (!p.won) {
+          s.lives = Math.max(0, s.lives - 1);
+          if (s.lives < s.livesCap && !s.nextLifeAt) {
+            s.nextLifeAt = new Date(Date.now() + [30, 45, 60][Math.min(s.regensToday, 2)] * 60000).toISOString();
+          }
+          return done('Level failed: 1 life spent');
+        }
+        s.highestLevel = Math.max(s.highestLevel, p.level);
+        s.bestScore = Math.max(s.bestScore, p.score || 0);
+        if ((p.stars || 0) > (s.stars[p.level] || 0)) s.stars[p.level] = p.stars;
+        if (s.lastPlayDay !== today) {
+          const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+          s.streak = s.lastPlayDay === y ? s.streak + 1 : 1; s.lastPlayDay = today;
+        }
+        if (p.level === 3 && !s.earlyTokenDone) {
+          s.earlyTokenDone = true; s.tokens++;
+          this.tx(s, { kind: 'token_grant', description: 'Life Token: first boss level (level 3)', tokensDelta: 1 });
+          return done('You earned a Life Token!');
+        }
+        if (p.level % 5 === 0) {
+          s.tokens++;
+          this.tx(s, { kind: 'token_grant', description: `Life Token: boss level ${p.level}`, tokensDelta: 1 });
+          return done('Boss cleared: +1 Life Token');
+        }
+        return done('Level complete');
+      }
+      case 'convertToken': {
+        if (s.tokens <= 0) return fail('No tokens in the Life Bank');
+        if (s.lives >= s.livesCap) return fail('Lives are full');
+        s.tokens--; s.lives++; if (s.lives >= s.livesCap) s.nextLifeAt = null;
+        this.tx(s, { kind: 'token_convert', description: 'Converted 1 Life Token into a life', livesDelta: 1, tokensDelta: -1 });
+        return done('Token converted into a life');
+      }
+      case 'listTokens': {
+        const pack = this.PACKS.find((x) => x.quantity === Number(p.quantity));
+        if (!pack) return fail('Invalid pack size');
+        const price = Number(p.priceCents) || pack.priceCents;
+        if (s.tokens < pack.quantity) return fail('Not enough tokens');
+        s.tokens -= pack.quantity;
+        s.listings.push({ id: 'mine-' + Date.now(), quantity: pack.quantity, priceCents: price });
+        setTimeout(() => { // simulated bot buyer
+          const st = this.load(); if (!st) return;
+          const idx = st.listings.findIndex((l) => l.priceCents === price && l.quantity === pack.quantity);
+          if (idx < 0) return;
+          st.listings.splice(idx, 1);
+          const share = Math.floor(price / 2), fee = price - share;
+          st.walletCents += share; st.earnedCents += share; st.platformFeesCents += fee;
+          this.tx(st, { kind: 'sell', description: `Sold ${pack.quantity} ${pack.quantity === 1 ? 'life' : 'lives'}: you kept 50% (${money(share)}), platform 50% (${money(fee)})`, amountCents: share, sellerShareCents: share, platformShareCents: fee });
+          this.save(st); if (window.refreshState) window.refreshState(true);
+        }, 45000);
+        return done(`Listed ${pack.quantity} for sale`);
+      }
+      case 'cancelListing': {
+        const i = s.listings.findIndex((l) => l.id === p.listingId);
+        if (i < 0) return fail('Listing not found');
+        s.tokens += s.listings[i].quantity; s.listings.splice(i, 1);
+        return done('Listing cancelled, tokens returned');
+      }
+      case 'buyWithWallet': {
+        const listing = this.botListings().find((l) => l.id === p.listingId);
+        if (!listing) return fail('Listing no longer available');
+        if (s.walletCents < listing.priceCents) return fail('Not enough demo wallet balance');
+        const share = Math.floor(listing.priceCents / 2), fee = listing.priceCents - share;
+        s.walletCents -= listing.priceCents; s.platformFeesCents += fee;
+        const c = this.credit(s, listing.quantity);
+        this.tx(s, { kind: 'buy', description: `Bought ${listing.quantity} from ${listing.sellerName} (seller 50% ${money(share)} / platform 50% ${money(fee)})`, amountCents: -listing.priceCents, sellerShareCents: share, platformShareCents: fee, ...c });
+        return done('Purchase complete');
+      }
+      case 'guidedSale': {
+        if (s.guidedSaleDone) return fail('Guided sale already used');
+        if (s.tokens <= 0) return fail('No tokens to sell');
+        const share = 74, fee = 75;
+        s.tokens--; s.walletCents += share; s.earnedCents += share; s.platformFeesCents += fee; s.guidedSaleDone = true;
+        this.tx(s, { kind: 'sell', description: `First sale to Kenji: you kept 50% (${money(share)}), platform 50% (${money(fee)})`, amountCents: share, sellerShareCents: share, platformShareCents: fee, tokensDelta: -1 });
+        return done('First sale complete!');
+      }
+      case 'claimQuest': {
+        if (s.questDay !== today) { s.questDay = today; s.questDone = false; }
+        if (s.questDone) return fail('Daily quest already claimed');
+        if (Number(p.levelsWonToday || 0) < 3) return fail('Win 3 levels today to claim the quest token');
+        s.questDone = true; s.tokens++;
+        this.tx(s, { kind: 'quest', description: 'Daily quest complete: +1 Life Token', tokensDelta: 1 });
+        return done('Daily quest: +1 Life Token');
+      }
+      case 'simulateReferral': {
+        s.referrals++; s.tokens++;
+        this.tx(s, { kind: 'referral', description: 'A friend joined with your code and reached level 5: +1 Life Token', tokensDelta: 1 });
+        return done('Referral bonus: +1 Life Token');
+      }
+      case 'useBooster': {
+        if (!s.boosters || (s.boosters[p.booster] || 0) <= 0) return fail('No boosters left');
+        s.boosters[p.booster]--; return done('Booster used');
+      }
+    }
+    return fail('Unknown action');
+  },
+};
+
+/* ============================== MATCH-3 ENGINE ============================== */
+const FRUITS = ['🍓', '🍎', '🍊', '🍋', '🍇', '🍉'];
+const SIZE = 8;
+
+function levelConfig(level) {
+  const types = Math.min(4 + Math.floor((level - 1) / 4), 6);
+  const moves = Math.max(16, 28 - Math.floor(level / 2));
+  const goals = [];
+  const fruitA = (level * 7) % types, fruitB = (level * 3 + 1) % types;
+  goals.push({ kind: 'collect', fruit: fruitA, need: 10 + level * 2, have: 0 });
+  if (level >= 2) goals.push({ kind: 'vase', need: Math.min(3 + Math.floor(level / 2), 10), have: 0 });
+  if (level >= 4) goals.push({ kind: 'collect', fruit: fruitB === fruitA ? (fruitA + 1) % types : fruitB, need: 8 + level, have: 0 });
+  const vases = level >= 2 ? Math.min(3 + Math.floor(level / 2), 10) : 0;
+  const crates = level >= 6 ? Math.min(level - 4, 8) : 0;
+  const iced = level >= 10 ? Math.min(level - 6, 10) : 0;
+  return { types, moves, goals, vases, crates, iced, boss: level % 5 === 0 };
+}
+
+const Game = {
+  active: false, level: 1, board: [], moves: 0, score: 0, goals: [],
+  selected: null, busy: false, boosters: { hammer: 1, shuffle: 1, moves: 1 }, hammerArm: false,
+  newCell(fruit) { return { fruit, special: null, obstacle: null, hp: 0, iced: false }; },
+  randFruit(types) { return Math.floor(Math.random() * types); },
+
+  start(level, cfg) {
+    this.level = level; this.cfg = cfg;
+    this.moves = cfg.moves; this.score = 0; this.goals = JSON.parse(JSON.stringify(cfg.goals));
+    this.selected = null; this.busy = false; this.hammerArm = false; this.active = true;
+    // Build board without starting matches
+    do {
+      this.board = [];
+      for (let r = 0; r < SIZE; r++) {
+        const row = [];
+        for (let c = 0; c < SIZE; c++) {
+          let f;
+          do { f = this.randFruit(cfg.types); }
+          while ((c >= 2 && row[c - 1].fruit === f && row[c - 2].fruit === f) ||
+                 (r >= 2 && this.board[r - 1][c].fruit === f && this.board[r - 2][c].fruit === f));
+          row.push(this.newCell(f));
+        }
+        this.board.push(row);
+      }
+    } while (!this.hasMoves());
+    // Place obstacles on random non-edge cells
+    const spots = [];
+    for (let r = 1; r < SIZE - 1; r++) for (let c = 1; c < SIZE - 1; c++) spots.push([r, c]);
+    const take = () => spots.splice(Math.floor(Math.random() * spots.length), 1)[0];
+    for (let i = 0; i < cfg.vases && spots.length; i++) { const [r, c] = take(); this.board[r][c].obstacle = 'vase'; this.board[r][c].hp = 2; }
+    for (let i = 0; i < cfg.crates && spots.length; i++) { const [r, c] = take(); this.board[r][c].obstacle = 'crate'; this.board[r][c].hp = 1; }
+    for (let i = 0; i < cfg.iced && spots.length; i++) { const [r, c] = take(); this.board[r][c].iced = true; }
+    this.render();
+  },
+
+  cellEl(r, c) { return $(`#board .cell[data-r="${r}"][data-c="${c}"]`); },
+
+  render() {
+    const b = $('#board'); b.innerHTML = '';
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+      const cell = this.board[r][c];
+      const d = document.createElement('div');
+      d.className = 'cell' + (cell.obstacle ? ' obstacle' : '') + (cell.iced ? ' iced' : '') + (cell.special ? ' special' : '');
+      d.dataset.r = r; d.dataset.c = c;
+      if (cell.obstacle === 'vase') d.textContent = cell.hp === 2 ? '🏺' : '🏺';
+      else if (cell.obstacle === 'crate') d.textContent = '📦';
+      else d.textContent = cell.special === 'colorbomb' ? '🌈' :
+        cell.special === 'bomb' ? '💣' :
+        cell.special === 'rocket-h' ? '🚀' :
+        cell.special === 'rocket-v' ? '🚀' : FRUITS[cell.fruit];
+      if (cell.obstacle && cell.hp > 1) { const hp = document.createElement('span'); hp.className = 'hp'; hp.textContent = cell.hp; d.appendChild(hp); }
+      if (this.selected && this.selected[0] === r && this.selected[1] === c) d.classList.add('sel');
+      d.addEventListener('pointerdown', (e) => { e.preventDefault(); this.tap(r, c); });
+      b.appendChild(d);
+    }
+    $('#movesBar').textContent = 'Moves: ' + this.moves;
+    $('#scoreBar').textContent = 'Score: ' + this.score;
+    const g = $('#goals'); g.innerHTML = '';
+    this.goals.forEach((goal) => {
+      const el = document.createElement('span');
+      el.className = 'goal' + (goal.have >= goal.need ? ' done' : '');
+      el.textContent = goal.kind === 'collect' ? `${FRUITS[goal.fruit]} ${goal.have}/${goal.need}` : `🏺 ${goal.have}/${goal.need}`;
+      g.appendChild(el);
+    });
+    $('#bHammer').textContent = this.boosters.hammer;
+    $('#bShuffle').textContent = this.boosters.shuffle;
+    $('#bMoves').textContent = this.boosters.moves;
+  },
+
+  async tap(r, c) {
+    AudioFX.ensure(); AudioFX.musicStart();
+    if (!this.active || this.busy) return;
+    if (this.hammerArm) { this.hammerArm = false; await this.useHammer(r, c); return; }
+    const cell = this.board[r][c];
+    if (cell.special === 'colorbomb' && this.selected) { /* handled by swap below */ }
+    if (!this.selected) {
+      if (cell.obstacle) return;
+      this.selected = [r, c]; AudioFX.click(); this.render(); return;
+    }
+    const [sr, sc] = this.selected;
+    if (sr === r && sc === c) { this.selected = null; this.render(); return; }
+    if (Math.abs(sr - r) + Math.abs(sc - c) !== 1) { this.selected = [r, c]; this.render(); return; }
+    this.selected = null;
+    await this.trySwap(sr, sc, r, c);
+  },
+
+  swapCells(a, b) {
+    const t = this.board[a[0]][a[1]]; this.board[a[0]][a[1]] = this.board[b[0]][b[1]]; this.board[b[0]][b[1]] = t;
+  },
+
+  async trySwap(r1, c1, r2, c2) {
+    const A = this.board[r1][c1], B = this.board[r2][c2];
+    if (A.obstacle || B.obstacle) { AudioFX.bad(); return; }
+    this.busy = true;
+    AudioFX.swap();
+    // Special + special combos
+    if (A.special && B.special) {
+      this.swapCells([r1, c1], [r2, c2]); this.moves--;
+      await this.resolveSpecialCombo(r2, c2, r1, c1);
+      await this.settle();
+      this.afterMove(); this.busy = false; return;
+    }
+    if (A.special === 'colorbomb' || B.special === 'colorbomb') {
+      const bombPos = A.special === 'colorbomb' ? [r1, c1] : [r2, c2];
+      const other = A.special === 'colorbomb' ? B : A;
+      this.moves--;
+      await this.fireColorBomb(bombPos, other.fruit, other.special);
+      await this.settle();
+      this.afterMove(); this.busy = false; return;
+    }
+    this.swapCells([r1, c1], [r2, c2]);
+    this.render();
+    await this.wait(130);
+    const matches = this.findMatches();
+    if (!matches.groups.length) {
+      this.swapCells([r1, c1], [r2, c2]); AudioFX.bad(); this.render(); this.busy = false; return;
+    }
+    this.moves--;
+    await this.resolveBoard(matches, [r2, c2]);
+    this.afterMove(); this.busy = false;
+  },
+
+  wait(ms) { return new Promise((res) => setTimeout(res, ms)); },
+
+  findMatches() {
+    const groups = [];
+    // rows
+    for (let r = 0; r < SIZE; r++) {
+      let run = [0];
+      for (let c = 1; c <= SIZE; c++) {
+        const same = c < SIZE && !this.board[r][c].obstacle && !this.board[r][run[0]].obstacle &&
+          this.board[r][c].fruit === this.board[r][run[0]].fruit && !this.board[r][c].iced && !this.board[r][run[0]].iced;
+        if (same) run.push(c);
+        else { if (run.length >= 3) groups.push({ cells: run.map((cc) => [r, cc]), dir: 'h' }); run = [c]; }
+      }
+    }
+    // cols
+    for (let c = 0; c < SIZE; c++) {
+      let run = [0];
+      for (let r = 1; r <= SIZE; r++) {
+        const same = r < SIZE && !this.board[r][c].obstacle && !this.board[run[0]][c].obstacle &&
+          this.board[r][c].fruit === this.board[run[0]][c].fruit && !this.board[r][c].iced && !this.board[run[0]][c].iced;
+        if (same) run.push(r);
+        else { if (run.length >= 3) groups.push({ cells: run.map((rr) => [rr, c]), dir: 'v' }); run = [r]; }
+      }
+    }
+    return { groups };
+  },
+
+  async resolveBoard(matches, swappedPos) {
+    let combo = 0;
+    let current = matches;
+    while (current.groups.length) {
+      combo++;
+      const toClear = new Map(); const key = (r, c) => r + ',' + c;
+      let newSpecial = null;
+      current.groups.forEach((g) => {
+        g.cells.forEach(([r, c]) => toClear.set(key(r, c), [r, c]));
+        // Special creation
+        if (g.cells.length >= 4 && !newSpecial) {
+          const at = (swappedPos && g.cells.some(([r, c]) => r === swappedPos[0] && c === swappedPos[1])) ? swappedPos : g.cells[Math.floor(g.cells.length / 2)];
+          const kind = g.cells.length >= 5 ? 'colorbomb' : (g.dir === 'h' ? 'rocket-v' : 'rocket-h');
+          newSpecial = { at, kind, fruit: this.board[at[0]][at[1]].fruit };
+          toClear.delete(key(at[0], at[1]));
+        }
+      });
+      // L/T detection: a cell in both an h and a v group -> bomb
+      const hCells = new Set(), vCells = new Set();
+      current.groups.forEach((g) => g.cells.forEach(([r, c]) => (g.dir === 'h' ? hCells : vCells).add(key(r, c))));
+      for (const k of hCells) if (vCells.has(k) && !newSpecial) {
+        const [r, c] = k.split(',').map(Number);
+        newSpecial = { at: [r, c], kind: 'bomb', fruit: this.board[r][c].fruit };
+        toClear.delete(k);
+      }
+      AudioFX.pop(combo);
+      const clearedFruits = [];
+      for (const [r, c] of toClear.values()) {
+        const cell = this.board[r][c];
+        if (cell.special === 'rocket-h' || cell.special === 'rocket-v') await this.fireRocket(r, c, cell.special, toClear);
+        if (cell.special === 'bomb') await this.fireBomb(r, c, toClear);
+        clearedFruits.push(cell.fruit);
+        this.damageNeighbors(r, c);
+        this.board[r][c] = this.newCell(-1);
+        this.score += 10 * combo;
+      }
+      clearedFruits.forEach((f) => this.countCollect(f));
+      if (newSpecial) {
+        const cell = this.newCell(newSpecial.fruit);
+        cell.special = newSpecial.kind;
+        this.board[newSpecial.at[0]][newSpecial.at[1]] = cell;
+        if (newSpecial.kind === 'colorbomb') AudioFX.rainbow();
+      }
+      this.render();
+      await this.wait(190);
+      this.applyGravity();
+      this.render();
+      await this.wait(130);
+      current = this.findMatches();
+      swappedPos = null;
+    }
+  },
+
+  async settle() {
+    this.applyGravity(); this.render(); await this.wait(140);
+    let m = this.findMatches();
+    if (m.groups.length) await this.resolveBoard(m, null);
+  },
+
+  countCollect(fruit) {
+    this.goals.forEach((g) => { if (g.kind === 'collect' && g.fruit === fruit && g.have < g.need) g.have++; });
+  },
+
+  damageNeighbors(r, c) {
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nc < 0 || nr >= SIZE || nc >= SIZE) return;
+      const cell = this.board[nr][nc];
+      if (cell.obstacle) {
+        cell.hp--; AudioFX.crack();
+        if (cell.hp <= 0) {
+          if (cell.obstacle === 'vase') this.goals.forEach((g) => { if (g.kind === 'vase' && g.have < g.need) g.have++; });
+          this.board[nr][nc] = this.newCell(this.randFruit(this.cfg.types));
+          this.score += 50;
+        }
+      } else if (cell.iced) { cell.iced = false; }
+    });
+  },
+
+  async fireRocket(r, c, kind, extraClear) {
+    AudioFX.blast();
+    const cells = [];
+    if (kind === 'rocket-h') for (let cc = 0; cc < SIZE; cc++) cells.push([r, cc]);
+    else for (let rr = 0; rr < SIZE; rr++) cells.push([rr, c]);
+    cells.forEach(([rr, cc]) => {
+      const cell = this.board[rr][cc];
+      if (!cell.obstacle && cell.fruit >= 0) { this.countCollect(cell.fruit); this.damageNeighbors(rr, cc); this.board[rr][cc] = this.newCell(-1); this.score += 10; }
+      else if (cell.obstacle) this.damageNeighbors(rr, cc);
+    });
+    this.render(); await this.wait(120);
+  },
+
+  async fireBomb(r, c, extraClear) {
+    AudioFX.blast();
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      const rr = r + dr, cc = c + dc;
+      if (rr < 0 || cc < 0 || rr >= SIZE || cc >= SIZE) continue;
+      const cell = this.board[rr][cc];
+      if (!cell.obstacle && cell.fruit >= 0) { this.countCollect(cell.fruit); this.damageNeighbors(rr, cc); this.board[rr][cc] = this.newCell(-1); this.score += 10; }
+    }
+    const el = $('#board'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    this.render(); await this.wait(140);
+  },
+
+  async fireColorBomb(pos, fruit, otherSpecial) {
+    AudioFX.rainbow();
+    const [br, bc] = pos;
+    this.board[br][bc] = this.newCell(-1);
+    if (otherSpecial === 'colorbomb') { // double rainbow: clear everything
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+        const cell = this.board[r][c];
+        if (!cell.obstacle && cell.fruit >= 0) { this.countCollect(cell.fruit); this.board[r][c] = this.newCell(-1); this.score += 10; }
+      }
+    } else if (otherSpecial === 'rocket-h' || otherSpecial === 'rocket-v') {
+      // turn every piece of that color into rockets and fire them
+      const targets = [];
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++)
+        if (this.board[r][c].fruit === fruit && !this.board[r][c].obstacle) targets.push([r, c]);
+      for (const [r, c] of targets) { await this.fireRocket(r, c, Math.random() < 0.5 ? 'rocket-h' : 'rocket-v'); }
+    } else {
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+        const cell = this.board[r][c];
+        if (!cell.obstacle && cell.fruit === fruit) { this.countCollect(fruit); this.damageNeighbors(r, c); this.board[r][c] = this.newCell(-1); this.score += 15; }
+      }
+    }
+    const el = $('#board'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    this.render(); await this.wait(160);
+  },
+
+  async resolveSpecialCombo(r1, c1, r2, c2) {
+    const A = this.board[r1][c1], B = this.board[r2][c2];
+    const kinds = [A.special, B.special].sort().join('+');
+    if (A.special === 'colorbomb' || B.special === 'colorbomb') {
+      const bombPos = A.special === 'colorbomb' ? [r1, c1] : [r2, c2];
+      const other = A.special === 'colorbomb' ? B : A;
+      await this.fireColorBomb(bombPos, other.fruit, other.special === 'colorbomb' ? 'colorbomb' : other.special);
+      const op = A.special === 'colorbomb' ? [r2, c2] : [r1, c1];
+      if (this.board[op[0]][op[1]].fruit >= 0 && other.special !== 'colorbomb') this.board[op[0]][op[1]] = this.newCell(-1);
+      return;
+    }
+    // rocket + rocket = cross; bomb + rocket = triple line; bomb + bomb = big blast
+    this.board[r1][c1] = this.newCell(-1); this.board[r2][c2] = this.newCell(-1);
+    await this.fireRocket(r1, c1, 'rocket-h'); await this.fireRocket(r1, c1, 'rocket-v');
+    if (kinds.includes('bomb')) {
+      await this.fireRocket(r1, Math.max(0, c1 - 1), 'rocket-v');
+      await this.fireRocket(Math.max(0, r1 - 1), c1, 'rocket-h');
+      await this.fireBomb(r2, c2);
+    }
+  },
+
+  applyGravity() {
+    for (let c = 0; c < SIZE; c++) {
+      const stack = [];
+      for (let r = SIZE - 1; r >= 0; r--) {
+        const cell = this.board[r][c];
+        if (cell.obstacle) continue;
+        if (cell.fruit >= 0) stack.push(cell);
+      }
+      let write = SIZE - 1;
+      for (let r = SIZE - 1; r >= 0; r--) {
+        if (this.board[r][c].obstacle) { write = r - 1; continue; }
+        if (stack.length) { this.board[r][c] = stack.shift(); }
+        else this.board[r][c] = this.newCell(this.randFruit(this.cfg.types));
+        write--;
+      }
+    }
+    if (!this.hasMoves()) this.shuffleBoard();
+  },
+
+  hasMoves() {
+    const trySwap = (r1, c1, r2, c2) => {
+      if (r2 >= SIZE || c2 >= SIZE) return false;
+      const a = this.board[r1][c1], b = this.board[r2][c2];
+      if (a.obstacle || b.obstacle || a.iced || b.iced) return false;
+      if (a.special === 'colorbomb' || b.special === 'colorbomb') return true;
+      this.swapCells([r1, c1], [r2, c2]);
+      const found = this.findMatches().groups.length > 0;
+      this.swapCells([r1, c1], [r2, c2]);
+      return found;
+    };
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+      if (trySwap(r, c, r, c + 1) || trySwap(r, c, r + 1, c)) return true;
+    }
+    return false;
+  },
+
+  shuffleBoard() {
+    const fruits = [];
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++)
+      if (!this.board[r][c].obstacle) fruits.push(this.board[r][c]);
+    for (let i = fruits.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [fruits[i], fruits[j]] = [fruits[j], fruits[i]]; }
+    let i = 0;
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++)
+      if (!this.board[r][c].obstacle) this.board[r][c] = fruits[i++];
+    toast('🔀 No moves left: board shuffled!');
+  },
+
+  async useHammer(r, c) {
+    if (this.boosters.hammer <= 0) { toast('No hammers left'); return; }
+    this.boosters.hammer--; AudioFX.blast();
+    const cell = this.board[r][c];
+    if (cell.obstacle) {
+      cell.hp--;
+      if (cell.hp <= 0) {
+        if (cell.obstacle === 'vase') this.goals.forEach((g) => { if (g.kind === 'vase') g.have = Math.min(g.need, g.have + 1); });
+        this.board[r][c] = this.newCell(this.randFruit(this.cfg.types));
+      }
+    } else { this.countCollect(cell.fruit); this.damageNeighbors(r, c); this.board[r][c] = this.newCell(-1); await this.settle(); }
+    this.render();
+  },
+
+  async useBooster(kind) {
+    AudioFX.ensure();
+    if (!this.active || this.busy) return;
+    if (kind === 'hammer') {
+      if (this.boosters.hammer <= 0) { toast('No hammers left'); return; }
+      this.hammerArm = true; toast('🔨 Tap any tile to smash it'); return;
+    }
+    if (kind === 'shuffle') {
+      if (this.boosters.shuffle <= 0) { toast('No shuffles left'); return; }
+      this.boosters.shuffle--; this.shuffleBoard(); this.render(); toast('🔀 Shuffled!'); return;
+    }
+    if (kind === 'moves') {
+      if (this.boosters.moves <= 0) { toast('No +5 boosters left'); return; }
+      this.boosters.moves--; this.moves += 5; this.render(); toast('➕ 5 moves added!'); return;
+    }
+  },
+
+  goalsDone() { return this.goals.every((g) => g.have >= g.need); },
+
+  afterMove() {
+    this.render();
+    if (this.goalsDone()) { this.finish(true); return; }
+    if (this.moves <= 0) { this.finish(false); return; }
+    if (!this.hasMoves()) { this.shuffleBoard(); this.render(); }
+  },
+
+  stars() {
+    if (!this.goalsDone()) return 0;
+    const ratio = this.score / Math.max(1, this.cfg.moves * 60);
+    return ratio > 0.9 ? 3 : ratio > 0.45 ? 2 : 1;
+  },
+
+  async finish(won) {
+    this.active = false;
+    const stars = this.stars();
+    let msg = '';
+    try {
+      const r = await API.action('finishLevel', { level: this.level, score: this.score, won, stars });
+      msg = r.message || '';
+    } catch (e) { msg = e.message; }
+    if (won) { AudioFX.win(); confettiBurst(); } else AudioFX.lose();
+    $('#endEmoji').textContent = won ? (this.cfg.boss ? '👑' : '🎉') : '💔';
+    $('#endTitle').textContent = won ? (this.cfg.boss ? 'Boss level cleared!' : 'Level complete!') : 'Out of moves!';
+    $('#endStars').textContent = won ? '⭐'.repeat(stars) + '☆'.repeat(3 - stars) : '';
+    $('#endText').innerHTML = `Score: <b>${this.score}</b>${msg ? '<br>' + msg : ''}` +
+      (won && App.state && App.state.player.tokens > (App._tokensBefore || 0) && !App.state.player.guidedSaleDone ? '<br>🎟️ You earned a Life Token!' : '');
+    $('#endNext').textContent = won ? 'Next level ▶' : 'Try again ↻';
+    openModal('#endModal');
+    if (won) {
+      App.levelsWonToday++;
+      if (App.state && !App.state.player.guidedSaleDone && (App.state.player.tokens || 0) > (App._tokensBefore || 0)) {
+        setTimeout(() => { closeModal('#endModal'); openModal('#guidedModal'); }, 900);
+      }
+    }
+    App.refresh();
+  },
+};
+
+function confettiBurst() {
+  const emojis = ['🎉', '⭐', '🍓', '✨', '🍇'];
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement('span');
+    s.textContent = emojis[i % emojis.length];
+    s.style.cssText = `position:fixed;left:${10 + Math.random() * 80}vw;top:-30px;font-size:${18 + Math.random() * 16}px;z-index:200;transition:transform 1.4s ease-in, opacity 1.4s;pointer-events:none`;
+    document.body.appendChild(s);
+    requestAnimationFrame(() => { s.style.transform = `translateY(${60 + Math.random() * 40}vh) rotate(${Math.random() * 360}deg)`; s.style.opacity = '0'; });
+    setTimeout(() => s.remove(), 1500);
+  }
+}
+
+/* ============================== APP CONTROLLER ============================== */
+const RIVALS = [
+  { name: 'BerryQueen', mascot: '🐼', level: 42, stars: 118, earned: 4830 },
+  { name: 'LemonLuna', mascot: '🐰', level: 27, stars: 74, earned: 3120 },
+  { name: 'Kenji', mascot: '🦊', level: 21, stars: 58, earned: 2540 },
+  { name: 'Nora', mascot: '🐰', level: 18, stars: 49, earned: 1980 },
+  { name: 'Marco', mascot: '🦊', level: 15, stars: 41, earned: 1610 },
+  { name: 'Sofia', mascot: '🐼', level: 12, stars: 33, earned: 1240 },
+  { name: 'Diego', mascot: '🦊', level: 9, stars: 24, earned: 860 },
+  { name: 'PixelPete', mascot: '🐰', level: 6, stars: 15, earned: 540 },
+];
+const MASCOTS = [
+  { face: '🦊', name: 'Foxy', win: 'Yes! Sweet combo! 🍓', idle: 'Match the fruits and break those vases!' },
+  { face: '🐰', name: 'Bunny', win: 'Hoppy victory! 🥕', idle: 'Boss levels every 5 give you a Life Token!' },
+  { face: '🐼', name: 'Panda', win: 'Panda power! 🎋', idle: 'Sell your tokens in the Market and keep 50%!' },
+];
+
+const App = {
+  state: null, levelsWonToday: Number(localStorage.getItem('ml_won_' + new Date().toISOString().slice(0, 10)) || 0),
+  _tokensBefore: 0, pendingLevel: 1, deferredInstall: null,
+
+  async refresh(silent) {
+    const s = await API.getState();
+    this.state = s;
+    const p = s.player;
+    $('#hudLives').innerHTML = `❤️ <b>${p.lives}</b>/${p.livesCap}`;
+    $('#hudTokens').innerHTML = `🎟️ <b>${p.tokens}</b>`;
+    $('#hudWallet').innerHTML = `💰 <b>${money(p.walletCents)}</b> <span class="demoTag">DEMO</span>`;
+    $('#streakVal').textContent = p.streak;
+    $('#refCode').textContent = p.referralCode;
+    $('#refCount').textContent = p.referrals;
+    $('#sellTokens').textContent = p.tokens;
+    $('#walletBalance').textContent = money(p.walletCents);
+    $('#walletEarned').textContent = money(p.earnedCents);
+    $('#walletFees').textContent = money(p.platformFeesCents);
+    if (p.boosters) Game.boosters = { ...Game.boosters, ...p.boosters };
+    this.renderNextLife();
+    this.renderTrail();
+    this.renderMarket();
+    this.renderWallet();
+    this.renderRank();
+    this.renderQuest();
+    if (!silent) this.tickTimers();
+  },
+
+  renderNextLife() {
+    const p = this.state.player;
+    const el = $('#hudNextLife');
+    if (p.lives >= p.livesCap) { el.textContent = '❤️ Lives full. Go play!'; return; }
+    if (p.nextLifeAt) {
+      const secs = Math.max(0, Math.floor((new Date(p.nextLifeAt) - Date.now()) / 1000));
+      const mm = String(Math.floor(secs / 60)).padStart(2, '0'), ss = String(secs % 60).padStart(2, '0');
+      el.textContent = `⏳ Next free life in ${mm}:${ss} (today's waits: 30 → 45 → 60 min)`;
+    }
+  },
+
+  tickTimers() {
+    clearInterval(this._tick);
+    this._tick = setInterval(() => {
+      if (!this.state) return;
+      const p = this.state.player;
+      if (p.nextLifeAt && new Date(p.nextLifeAt) <= new Date()) { this.refresh(true); toast('❤️ A free life is ready!'); }
+      else this.renderNextLife();
+      const t = $('#noLivesTimer');
+      if ($('#noLivesModal').classList.contains('open')) this.renderNextLifeModal();
+    }, 1000);
+  },
+
+  renderTrail() {
+    const p = this.state.player;
+    const trail = $('#trail'); trail.innerHTML = '';
+    const total = Math.max(20, p.highestLevel + 6);
+    for (let lv = total; lv >= 1; lv--) {
+      const node = document.createElement('div');
+      const done = lv <= p.highestLevel, current = lv === p.highestLevel + 1;
+      node.className = 'node' + (done ? ' done' : '') + (current ? ' current' : '') + (!done && !current ? ' locked' : '');
+      node.style.marginLeft = (Math.sin(lv * 1.7) * 70) + 'px';
+      const st = p.stars[lv] || 0;
+      node.innerHTML = `<span>${lv % 5 === 0 ? '👑' : ''}${lv}</span><span class="stars">${'⭐'.repeat(st)}</span>`;
+      if (done || current) node.addEventListener('click', () => this.openIntro(lv));
+      trail.appendChild(node);
+      if (lv > 1) { const conn = document.createElement('div'); conn.className = 'connector'; conn.style.marginLeft = (Math.sin((lv - 0.5) * 1.7) * 70) + 'px'; trail.appendChild(conn); }
+    }
+    // chase line + mascot
+    const me = { level: p.highestLevel, stars: Object.values(p.stars).reduce((a, b) => a + b, 0), earned: p.earnedCents };
+    const board = [...RIVALS, { name: 'YOU', level: me.level, stars: me.stars, earned: me.earned }]
+      .sort((a, b) => b.level - a.level || b.stars - a.stars);
+    const pos = board.findIndex((x) => x.name === 'YOU') + 1;
+    const above = board[pos - 2];
+    $('#chaseLine').innerHTML = above
+      ? `🏆 You are <b style="color:var(--gold)">#${pos}</b> · ${Math.max(0, above.level - me.level)} levels behind ${above.name}. Catch them!`
+      : `🏆 You are <b style="color:var(--gold)">#1</b>. You are the champion! 👑`;
+    const m = MASCOTS[p.highestLevel % MASCOTS.length];
+    $('#mascotFace').textContent = m.face;
+    $('#mascotTalk').textContent = `Hi! I am ${m.name}. ${m.idle}`;
+  },
+
+  renderQuest() {
+    $('#questText').textContent = `Win 3 levels today: ${Math.min(3, this.levelsWonToday)}/3`;
+    const btn = $('#claimQuestBtn');
+    const done = this.state.player.questDone;
+    btn.disabled = done || this.levelsWonToday < 3;
+    btn.textContent = done ? '✅ Token claimed today' : 'Claim token';
+  },
+
+  renderMarket() {
+    const s = this.state;
+    const packs = s.listings.filter((l) => l.quantity > 1);
+    const singles = s.listings.filter((l) => l.quantity === 1);
+    const listingHTML = (l) => `
+      <div class="listing">
+        <div><b>${l.quantity === 1 ? '❤️ 1 life' : `❤️❤️ Pack of ${l.quantity}`}</b>${l.badge ? `<span class="badge">${l.badge}</span>` : ''}
+          <div class="muted">from ${l.sellerName} · ⭐ ${l.sellerRating}</div></div>
+        <div style="text-align:right"><div class="price">${money(l.priceCents)}</div>
+          <button class="buyBtn" data-buy="${l.id}">Buy</button>
+          ${l.isBot ? `<button class="buyBtn alt" data-stripe="${l.quantity}">💳 Card</button>` : ''}</div>
+      </div>`;
+    $('#packList').innerHTML = packs.map(listingHTML).join('') || '<p class="muted">No packs right now.</p>';
+    $('#singleList').innerHTML = singles.map(listingHTML).join('') || '<p class="muted">No single lives right now.</p>';
+    $('#noLivesPacks').innerHTML = packs.slice(0, 3).map(listingHTML).join('');
+    $$('#packList [data-buy], #singleList [data-buy], #noLivesPacks [data-buy]').forEach((b) =>
+      b.addEventListener('click', () => this.buyListing(b.dataset.buy)));
+    $$('#packList [data-stripe], #singleList [data-stripe]').forEach((b) =>
+      b.addEventListener('click', () => this.buyStripe(Number(b.dataset.stripe))));
+    const mine = $('#myListings');
+    mine.innerHTML = (s.myListings || []).map((l) =>
+      `<div class="row tx"><span>📤 ${l.quantity} ${l.quantity === 1 ? 'life' : 'lives'} · ${money(l.priceCents)}</span><button class="buyBtn" data-cancel="${l.id}">Cancel</button></div>`).join('');
+    $$('#myListings [data-cancel]').forEach((b) => b.addEventListener('click', async () => {
+      try { await API.action('cancelListing', { listingId: b.dataset.cancel }); toast('Listing cancelled'); this.refresh(); }
+      catch (e) { toast('⚠️ ' + e.message); }
+    }));
+  },
+
+  renderWallet() {
+    const tx = this.state.transactions || [];
+    $('#txList').innerHTML = tx.length ? tx.map((t) => `
+      <div class="tx"><div class="row"><span>${t.description}</span>
+      <b class="${t.amountCents > 0 ? 'pos' : t.amountCents < 0 ? 'neg' : ''}">${t.amountCents ? (t.amountCents > 0 ? '+' : '') + money(t.amountCents) : ''}</b></div>
+      <div class="muted">${new Date(t.createdAt).toLocaleString()}</div></div>`).join('')
+      : '<p class="muted">No transactions yet. Beat level 3 to earn your first Life Token!</p>';
+  },
+
+  renderRank() {
+    const p = this.state.player;
+    const myStars = Object.values(p.stars).reduce((a, b) => a + b, 0);
+    const players = [...RIVALS.map((r) => ({ ...r })), { name: 'YOU', mascot: '🦊', level: p.highestLevel, stars: myStars, earned: p.earnedCents, me: true }]
+      .sort((a, b) => b.level - a.level || b.stars - a.stars);
+    $('#rankPlayers').innerHTML = '<tr><th>#</th><th>Player</th><th>Level</th><th>⭐</th></tr>' +
+      players.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}</td><td>${r.mascot} ${r.name}</td><td>${r.level}</td><td>${r.stars}</td></tr>`).join('');
+    const earners = [...RIVALS.map((r) => ({ ...r })), { name: 'YOU', mascot: '🦊', level: p.highestLevel, stars: myStars, earned: p.earnedCents, me: true }]
+      .sort((a, b) => b.earned - a.earned);
+    $('#rankEarners').innerHTML = '<tr><th>#</th><th>Player</th><th>Earned</th></tr>' +
+      earners.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td>${i + 1}</td><td>${r.mascot} ${r.name}</td><td>${money(r.earned)}</td></tr>`).join('');
+    $('#records').innerHTML = `
+      <div class="row tx"><span>🏔️ Highest level</span><b>${p.highestLevel}</b></div>
+      <div class="row tx"><span>🎯 Best score</span><b>${p.bestScore}</b></div>
+      <div class="row tx"><span>⭐ Total stars</span><b>${myStars}</b></div>
+      <div class="row tx"><span>💸 Total earned selling</span><b>${money(p.earnedCents)}</b></div>
+      <div class="row tx"><span>🔥 Day streak</span><b>${p.streak}</b></div>`;
+  },
+
+  openIntro(level) {
+    const p = this.state.player;
+    if (p.lives <= 0) { this.showNoLives(); return; }
+    this.pendingLevel = level;
+    const cfg = levelConfig(level);
+    $('#introTitle').textContent = `Level ${level}${cfg.boss ? ' 👑 BOSS' : ''}`;
+    $('#introGoals').innerHTML = cfg.goals.map((g) =>
+      `<div class="goal" style="display:inline-block;margin:3px">${g.kind === 'collect' ? `Collect ${FRUITS[g.fruit]} x${g.need}` : `Break 🏺 x${g.need}`}</div>`).join('') +
+      (cfg.crates ? `<div class="muted">Watch out: 📦 crates block the board</div>` : '') +
+      (cfg.iced ? `<div class="muted">Frozen fruits ❄ need a match next to them</div>` : '');
+    $('#introMoves').textContent = `You have ${cfg.moves} moves. Finish the goals before they run out!`;
+    openModal('#introModal');
+  },
+
+  async startPending() {
+    closeModal('#introModal');
+    try { await API.action('startLevel', { level: this.pendingLevel }); }
+    catch (e) { this.showNoLives(); return; }
+    this._tokensBefore = this.state ? this.state.player.tokens : 0;
+    switchTab('game');
+    $$('nav.tabs button').forEach((b) => b.classList.remove('active'));
+    Game.start(this.pendingLevel, levelConfig(this.pendingLevel));
+    AudioFX.ensure(); AudioFX.musicStart();
+  },
+
+  showNoLives() {
+    this.renderMarket();
+    this.renderNextLifeModal();
+    openModal('#noLivesModal');
+    const m = MASCOTS[1]; $('#mascotFace').textContent = m.face;
+  },
+  renderNextLifeModal() {
+    const p = this.state.player;
+    if (p.nextLifeAt) {
+      const secs = Math.max(0, Math.floor((new Date(p.nextLifeAt) - Date.now()) / 1000));
+      $('#noLivesTimer').textContent = `...or wait ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} for 1 free life`;
+    } else $('#noLivesTimer').textContent = '';
+  },
+
+  async buyListing(id) {
+    AudioFX.ensure(); AudioFX.coin();
+    try {
+      const r = await API.action('buyWithWallet', { listingId: id });
+      toast('✅ ' + (r.message || 'Purchased!'));
+      closeModal('#noLivesModal');
+      this.refresh();
+    } catch (e) { toast('⚠️ ' + e.message); }
+  },
+
+  async buyStripe(quantity) {
+    if (!API.online) { toast('💳 Card checkout needs the live Netlify deployment (Stripe TEST). Use the demo wallet here.'); return; }
+    try { await API.checkout(quantity); }
+    catch (e) { toast('⚠️ Stripe: ' + e.message); }
+  },
+};
+window.refreshState = (notify) => { App.refresh(true); if (notify) toast('💰 One of your listings sold! Check your wallet.'); };
+
+/* ============================== UI WIRING ============================== */
+function openModal(sel) { $(sel).classList.add('open'); }
+function closeModal(sel) { $(sel).classList.remove('open'); }
+function switchTab(tab) {
+  $$('.screen').forEach((s) => s.classList.remove('active'));
+  $('#screen-' + tab).classList.add('active');
+  $$('nav.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  window.scrollTo(0, 0);
+}
+$$('nav.tabs button').forEach((b) => b.addEventListener('click', () => { AudioFX.ensure(); AudioFX.click(); switchTab(b.dataset.tab); }));
+$('#startBtn').addEventListener('click', () => App.startPending());
+$('#introClose').addEventListener('click', () => closeModal('#introModal'));
+$('#quitBtn').addEventListener('click', () => { Game.active = false; switchTab('home'); $$('nav.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'home')); });
+$('#endNext').addEventListener('click', () => {
+  closeModal('#endModal');
+  if (Game.goalsDone()) App.openIntro(Game.level + 1);
+  else App.openIntro(Game.level);
+});
+$('#endMap').addEventListener('click', () => { closeModal('#endModal'); switchTab('home'); App.refresh(); });
+$('#noLivesClose').addEventListener('click', () => closeModal('#noLivesModal'));
+$('#guidedSell').addEventListener('click', async () => {
+  try { const r = await API.action('guidedSale'); toast('💰 ' + r.message + ' $0.74 is in your wallet!'); AudioFX.coin(); }
+  catch (e) { toast('⚠️ ' + e.message); }
+  closeModal('#guidedModal'); App.refresh();
+});
+$('#guidedKeep').addEventListener('click', () => { closeModal('#guidedModal'); toast('🎟️ Token saved in your Life Bank'); });
+$('#claimQuestBtn').addEventListener('click', async () => {
+  try { const r = await API.action('claimQuest', { levelsWonToday: App.levelsWonToday }); toast('🎟️ ' + r.message); AudioFX.coin(); }
+  catch (e) { toast('⚠️ ' + e.message); }
+  App.refresh();
+});
+$('#refBtn').addEventListener('click', async () => {
+  try { const r = await API.action('simulateReferral'); toast('👥 ' + r.message); }
+  catch (e) { toast('⚠️ ' + e.message); }
+  App.refresh();
+});
+$('#sellBtn').addEventListener('click', async () => {
+  const quantity = Number($('#sellQty').value);
+  const priceCents = Math.round(Number($('#sellPrice').value) * 100);
+  try { const r = await API.action('listTokens', { quantity, priceCents }); toast('📤 ' + r.message + ' A buyer will come soon (demo).'); }
+  catch (e) { toast('⚠️ ' + e.message); }
+  App.refresh();
+});
+$('#sellQty').addEventListener('change', (e) => {
+  const preset = { 1: 1.49, 3: 3.99, 5: 5.99, 10: 9.99 };
+  $('#sellPrice').value = preset[e.target.value];
+});
+$$('.booster').forEach((b) => b.addEventListener('click', () => Game.useBooster(b.dataset.boost)));
+$('#soundBtn').addEventListener('click', () => {
+  AudioFX.ensure();
+  AudioFX.musicOn = !AudioFX.musicOn; AudioFX.sfxOn = AudioFX.musicOn;
+  $('#soundBtn').textContent = AudioFX.musicOn ? '🔊' : '🔇';
+  if (AudioFX.musicOn) AudioFX.musicStart();
+});
+$('#hudTokens').addEventListener('click', async () => {
+  if (!App.state) return;
+  try { const r = await API.action('convertToken'); toast('❤️ ' + r.message); App.refresh(); }
+  catch (e) { /* full lives or no tokens: ignore */ }
+});
+
+/* ============================== PWA ============================== */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault(); App.deferredInstall = e;
+  if (!localStorage.getItem('ml_install_dismissed')) $('#installHint').classList.add('show');
+});
+$('#installBtn').addEventListener('click', async () => {
+  if (App.deferredInstall) {
+    App.deferredInstall.prompt();
+    await App.deferredInstall.userChoice.catch(() => {});
+    App.deferredInstall = null; $('#installHint').classList.remove('show');
+  } else {
+    toast('To install: tap Share ⬆️ then "Add to Home Screen"', 4200);
+  }
+});
+$('#installClose').addEventListener('click', () => {
+  $('#installHint').classList.remove('show');
+  localStorage.setItem('ml_install_dismissed', '1');
+});
+// iOS Safari has no beforeinstallprompt: show the hint with instructions.
+(function iosInstallHint() {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (isIOS && !standalone && !localStorage.getItem('ml_install_dismissed')) {
+    $('#installText').textContent = '📲 Install MATCHLIFE: tap Share ⬆️ then "Add to Home Screen"';
+    $('#installBtn').textContent = 'Got it';
+    $('#installHint').classList.add('show');
+  }
+})();
+
+/* ============================== BOOT ============================== */
+(function boot() {
+  API.init();
+  const params = new URLSearchParams(location.search);
+  if (params.get('checkout') === 'success') setTimeout(() => toast('💳 Stripe payment received! Your lives are being credited by the webhook...', 4500), 600);
+  if (params.get('checkout') === 'cancelled') setTimeout(() => toast('Checkout cancelled. No charge was made.'), 600);
+  App.refresh();
+  document.addEventListener('pointerdown', () => { AudioFX.ensure(); }, { once: true });
+})();
+</script>
+</body>
+</html>

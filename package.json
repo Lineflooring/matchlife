@@ -1,0 +1,1 @@
+{"dependencies":{"stripe":"^14.21.0"},"description":"MATCHLIFE - match-3 puzzle game with a player-to-player lives economy. Netlify static front-end + serverless functions, Supabase storage, Stripe (test mode) checkout.","name":"matchlife","private":true,"version":"1.0.0"}
