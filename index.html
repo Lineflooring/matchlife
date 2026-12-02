@@ -145,6 +145,25 @@ main{flex:1;padding:10px;overflow-y:auto;}
 #introShape{display:grid;grid-template-columns:repeat(8,11px);gap:2px;justify-content:center;margin:10px auto 2px;}
 #introShape i{width:11px;height:11px;border-radius:3px;background:#2c2c55;opacity:.35;}
 #introShape i.on{background:linear-gradient(180deg,#ffd964,var(--gold));opacity:1;}
+/* Mission panel (pre-level briefing): big, plain, stays until START is tapped */
+.missionHead{font-size:25px;font-weight:900;color:var(--gold);text-align:center;margin:8px 0 4px;letter-spacing:.4px;}
+#introGoals{display:flex;flex-direction:column;gap:9px;margin:10px 0 4px;}
+.mGoal{display:flex;align-items:center;gap:13px;background:var(--panel2);border:1.5px solid #4a4a8a;border-radius:15px;
+  padding:9px 14px 9px 10px;text-align:left;box-shadow:0 3px 10px rgba(0,0,0,.3);}
+.mGoal .ticon{width:46px;height:46px;flex:0 0 46px;}
+.mGoal .ticon svg{width:100%;height:100%;display:block;}
+.mGoal .mText{font-size:20px;font-weight:800;line-height:1.25;color:#fff;}
+.mGoal .mText b{color:var(--gold);font-size:24px;font-weight:900;}
+.mGoal.done{opacity:.6;border-color:var(--green);}
+.mGoal .mCheck{margin-left:auto;font-size:24px;color:var(--green);font-weight:900;flex:0 0 auto;}
+#introMoves{font-size:20px;font-weight:900;text-align:center;color:#fff;margin:13px 0 2px;}
+#introMoves b{color:var(--gold);font-size:23px;}
+.mTip{border-radius:13px;padding:10px 13px;font-size:16px;font-weight:700;margin-top:9px;text-align:left;line-height:1.4;color:#fff;}
+.mTip.new{background:rgba(245,197,66,.14);border:1.5px solid var(--gold);}
+.mTip.howto{background:rgba(46,213,115,.13);border:1.5px solid var(--green);}
+#startBtn.missionStart{position:sticky;bottom:0;font-size:23px;font-weight:900;padding:17px 12px;margin-top:15px;
+  letter-spacing:1px;box-shadow:0 -6px 18px rgba(0,0,0,.45),0 6px 16px rgba(245,166,35,.35);z-index:2;}
+#goals{cursor:pointer;}
 /* Win / lose screen */
 .endStar{display:inline-block;width:40px;height:40px;margin:0 3px;animation:starIn .45s cubic-bezier(.34,1.56,.64,1) both;}
 .endStar svg{width:100%;height:100%;display:block;}
@@ -225,7 +244,7 @@ tr.me td{font-weight:800;color:var(--gold);}
       <span class="chip" id="hudTokens">🎟️ <b>0</b></span>
       <span class="chip" id="hudWallet">💰 <b>$5.00</b> <span class="demoTag">DEMO</span></span>
       <button class="chip" id="soundBtn" style="cursor:pointer">🔊</button>
-      <span id="langSwitch"><button data-lang="en">EN</button><button data-lang="pt">PT</button><button data-lang="es">ES</button></span>
+      <span id="langSwitch" style="display:none"><button data-lang="en">EN</button><button data-lang="pt">PT</button><button data-lang="es">ES</button></span>
     </div>
     <div class="muted" id="hudNextLife" style="margin-top:4px"></div>
   </header>
@@ -369,14 +388,17 @@ tr.me td{font-weight:800;color:var(--gold);}
   <p id="ageBlocked" style="display:none;color:var(--red);font-weight:700" data-i18n="age_blocked">Sorry, MATCHLIFE is only for players aged 18 and over. You cannot play this game yet. Thanks for understanding! 🍓</p>
 </div></div>
 
-<!-- Level intro modal -->
+<!-- Level mission panel: shown before EVERY level, stays until START is tapped -->
 <div class="modal" id="introModal"><div class="box">
   <h2 id="introTitle">Level 1</h2>
   <div id="introTheme" style="font-size:19px;font-weight:800;color:var(--gold);margin-bottom:6px"></div>
+  <div class="missionHead" id="missionHead">🎯 Your mission</div>
   <div id="introShape"></div>
   <div id="introGoals"></div>
-  <p class="muted" id="introMoves"></p>
-  <button class="btn" id="startBtn" data-i18n="play_btn">▶ Play (1 ❤️ on fail)</button>
+  <p id="introMoves"></p>
+  <div id="introHowto"></div>
+  <div id="introTips"></div>
+  <button class="btn missionStart" id="startBtn">▶ START</button>
   <button class="btn secondary" id="introClose" style="margin-top:8px" data-i18n="back">Back</button>
 </div></div>
 
@@ -457,6 +479,18 @@ const I18N = {
     note_stone: '🪨 Stone blocks crack when matches or blasts hit them', note_grass: '🌿 Grass spreads to a new tile after every move. Clear it fast!',
     note_crates: 'Watch out: 📦 crates block the board', note_ice: 'Frozen fruits ❄ need a match next to them',
     intro_moves: 'You have {n} moves. Finish the goals before they run out!', play_btn: '▶ Play (1 ❤️ on fail)', back: 'Back',
+    mission_title: '🎯 Your mission', mission_start: '▶ START', resume_btn: '▶ Keep playing',
+    mission_moves: 'You have <b>{n}</b> moves', mission_moves_left: 'You have <b>{n}</b> moves left',
+    mission_collect: 'Collect {n} {fruit}', mission_vase: 'Break {n} vases', mission_stone: 'Break {n} stone blocks',
+    mission_grass: 'Clear {n} grass tiles', mission_ice: 'Thaw {n} frozen fruits', mission_done: 'Done!',
+    fruit_0: 'strawberries', fruit_1: 'apples', fruit_2: 'oranges', fruit_3: 'lemons', fruit_4: 'grapes', fruit_5: 'watermelons',
+    mission_howto: '👆 How to play: drag a fruit to swap it with the one next to it. Match 3 or more of the same fruit!',
+    explain_vase: '🏺 NEW: Vases block the board. Match fruits right next to a vase to crack it. Cracked vases need one more hit!',
+    explain_stone: '🪨 NEW: Stone blocks break when you match fruits right next to them. A cracked stone needs one more hit to break.',
+    explain_grass: '🌿 NEW: Grass spreads to a new tile after every move. Match fruits on top of grass to clear it. Be fast!',
+    explain_ice: '❄️ NEW: Frozen fruits cannot move. Match fruits right next to the ice to thaw them free.',
+    explain_crates: '📦 NEW: Wooden crates block the board. Match fruits right next to a crate to smash it.',
+    explain_shape: '🧩 NEW: This board has a different shape: {shape}. The dark tiles are holes where no fruit can go.',
     theme_collect: '🍓 Fruit Harvest', theme_vase: '🏺 Vase Smash', theme_stone: '🪨 Stone Breaker', theme_grass: '🌿 Garden Rescue', theme_ice: '❄️ Deep Freeze',
     boss_cleared: 'Boss level cleared!', level_complete: 'Level complete!', out_of_moves: 'Out of moves!',
     score_label: 'Score', earned_token: '🎟️ You earned a Life Token!', next_level: 'Next level ▶', try_again: 'Try again ↻', back_to_trail: '🗺️ Back to trail',
@@ -665,12 +699,11 @@ const I18N = {
     garden_step_9: 'Valla blanca', garden_step_10: 'Fuente', garden_step_11: 'Casa del árbol', garden_step_12: 'Arcoíris',
   },
 };
-let LANG = (() => {
-  const saved = localStorage.getItem('ml_lang');
-  if (saved && I18N[saved]) return saved;
-  const l = (navigator.language || 'en').toLowerCase();
-  return l.startsWith('pt') ? 'pt' : l.startsWith('es') ? 'es' : 'en';
-})();
+/* ENGLISH ONLY (owner decision 2026-12-01): the UI is locked to English
+   regardless of device language or any stored preference. The PT/ES tables
+   above stay in the code, dormant, for a possible future re-enable. */
+let LANG = 'en';
+try { localStorage.setItem('ml_lang', 'en'); } catch (e) { /* storage unavailable */ }
 function t(key, vars) {
   let s = (I18N[LANG] && I18N[LANG][key]) ?? I18N.en[key] ?? key;
   if (vars) for (const k of Object.keys(vars)) s = s.replaceAll('{' + k + '}', String(vars[k]));
@@ -688,6 +721,7 @@ function applyI18n() {
   $$('#langSwitch button').forEach((b) => b.classList.toggle('active', b.dataset.lang === LANG));
 }
 function setLang(l) {
+  l = 'en'; // EN-only build: any switch attempt resolves to English
   if (!I18N[l]) return;
   LANG = l; localStorage.setItem('ml_lang', l);
   applyI18n();
@@ -1939,6 +1973,24 @@ function gardenSceneSVG(bought) {
   </svg>`;
 }
 
+/* Mechanics present in a level config, used to detect first-time introductions */
+function mechanicsOf(cfg) {
+  const m = [];
+  if (cfg.vases) m.push('vase');
+  if (cfg.stones) m.push('stone');
+  if (cfg.grassTiles) m.push('grass');
+  if (cfg.iced) m.push('ice');
+  if (cfg.crates) m.push('crates');
+  if (cfg.shape && cfg.shape !== 'full') m.push('shape');
+  return m;
+}
+/* Mechanics that appear in this level but in NO earlier level (first-time explanations) */
+function firstTimeMechanics(level, cfg) {
+  const seen = new Set();
+  for (let l = 1; l < level; l++) mechanicsOf(levelConfig(l)).forEach((m) => seen.add(m));
+  return mechanicsOf(cfg).filter((m) => !seen.has(m));
+}
+
 const App = {
   state: null, levelsWonToday: Number(localStorage.getItem('ml_won_' + new Date().toISOString().slice(0, 10)) || 0),
   _tokensBefore: 0, pendingLevel: 1, deferredInstall: null,
@@ -2133,29 +2185,48 @@ const App = {
     this.renderGarden();
   },
 
-  openIntro(level) {
-    const p = this.state.player;
-    if (p.lives <= 0) { this.showNoLives(); return; }
+  /* Mission panel: shown before EVERY level and stays until START is tapped.
+     In resume mode (opened mid-game from the goal chips) it re-states the
+     mission with the counts still left and the button just closes the panel. */
+  openIntro(level, opts) {
+    const resume = !!(opts && opts.resume && typeof Game !== 'undefined' && Game.active && Game.level === level);
+    if (!resume) {
+      const p = this.state.player;
+      if (p.lives <= 0) { this.showNoLives(); return; }
+    }
+    this._introMode = resume ? 'resume' : 'start';
     this.pendingLevel = level;
     const cfg = levelConfig(level);
     $('#introTitle').textContent = t('level', { n: level }) + (cfg.boss ? t('boss_tag') : '');
     $('#introTheme').textContent = themeName(cfg);
+    $('#missionHead').textContent = t('mission_title');
     // Board shape silhouette: a mini-map of the playable tiles
     $('#introShape').innerHTML = (SHAPES[cfg.shape] || SHAPES.full).join('').split('')
       .map((ch) => `<i class="${ch === '#' ? 'on' : ''}"></i>`).join('');
-    const label = (g) => (g.kind === 'collect' ? fruitIcon(g.fruit) : obstacleIcon(g.kind)) + ' ' +
-      (g.kind === 'collect' ? t('goal_collect', { n: g.need }) :
-      g.kind === 'vase' ? t('goal_vase', { n: g.need }) :
-      g.kind === 'stone' ? t('goal_stone', { n: g.need }) :
-      g.kind === 'grass' ? t('goal_grass', { n: g.need }) : t('goal_ice', { n: g.need }));
-    $('#introGoals').innerHTML = cfg.goals.map((g) =>
-      `<div class="goal" style="display:inline-block;margin:3px">${label(g)}</div>`).join('') +
-      `<div class="muted">${t('shape_' + cfg.shape)}</div>` +
-      (cfg.stones ? `<div class="muted">${t('note_stone')}</div>` : '') +
-      (cfg.grassTiles ? `<div class="muted">${t('note_grass')}</div>` : '') +
-      (cfg.crates ? `<div class="muted">${t('note_crates')}</div>` : '') +
-      (cfg.iced ? `<div class="muted">${t('note_ice')}</div>` : '');
-    $('#introMoves').textContent = t('intro_moves', { n: cfg.moves });
+    // One big row per goal: large icon + plain words with the count in bold.
+    // In resume mode the count is what is still left (from the live game).
+    const liveGoals = resume ? Game.goals : null;
+    const line = (g, left) => {
+      const n = `<b>${left}</b>`;
+      return g.kind === 'collect' ? t('mission_collect', { n, fruit: t('fruit_' + g.fruit) }) :
+        g.kind === 'vase' ? t('mission_vase', { n }) :
+        g.kind === 'stone' ? t('mission_stone', { n }) :
+        g.kind === 'grass' ? t('mission_grass', { n }) : t('mission_ice', { n });
+    };
+    $('#introGoals').innerHTML = cfg.goals.map((g, i) => {
+      const live = liveGoals ? liveGoals[i] : null;
+      const left = live ? Math.max(0, live.need - live.have) : g.need;
+      const done = resume && left <= 0;
+      const icon = g.kind === 'collect' ? fruitIcon(g.fruit) : obstacleIcon(g.kind);
+      return `<div class="mGoal${done ? ' done' : ''}">${icon}<span class="mText">${line(g, left)}</span>${done ? '<span class="mCheck">✓</span>' : ''}</div>`;
+    }).join('');
+    $('#introMoves').innerHTML = resume ? t('mission_moves_left', { n: Game.moves }) : t('mission_moves', { n: cfg.moves });
+    // Level 1 only: one plain line on how to play
+    $('#introHowto').innerHTML = level === 1 ? `<div class="mTip howto">${t('mission_howto')}</div>` : '';
+    // First-time mechanics get one short plain explanation each (start mode only)
+    $('#introTips').innerHTML = resume ? '' : firstTimeMechanics(level, cfg).map((m) =>
+      `<div class="mTip new">${t('explain_' + m, { shape: t('shape_' + cfg.shape) })}</div>`).join('');
+    $('#startBtn').textContent = resume ? t('resume_btn') : t('mission_start');
     openModal('#introModal');
   },
 
@@ -2215,7 +2286,9 @@ function switchTab(tab) {
 }
 $$('nav.tabs button').forEach((b) => b.addEventListener('click', () => { AudioFX.ensure(); AudioFX.click(); switchTab(b.dataset.tab); }));
 $$('#langSwitch button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
-$('#startBtn').addEventListener('click', () => App.startPending());
+$('#startBtn').addEventListener('click', () => { if (App._introMode === 'resume') closeModal('#introModal'); else App.startPending(); });
+// Tapping the goal chips mid-game reopens the mission panel (game stays paused behind it)
+$('#goals').addEventListener('click', () => { if (Game.active && !$('#introModal').classList.contains('open')) App.openIntro(Game.level, { resume: true }); });
 $('#ageConfirm').addEventListener('click', () => {
   const v = $('#ageDob').value;
   const err = $('#ageError');
