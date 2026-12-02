@@ -1379,8 +1379,10 @@ const Game = {
       if (!ok(r, c)) continue;
       for (const [nr, nc] of [[r, c + 1], [r + 1, c]]) {
         if (nr >= SIZE || nc >= SIZE || !ok(nr, nc)) continue;
-        const A = this.board[r][c], B = this.board[nr][nc];
-        if (A.special || B.special) return [[r, c], [nr, nc]];
+        // Only a swap that the real detector turns into a match may be hinted.
+        // Special-activation swaps (colorbomb, special+special) are legal moves
+        // but are NOT normal hints, and a lone rocket/bomb swapped without a
+        // match is rejected by trySwap - never suggest either.
         this.swapCells([r, c], [nr, nc]);
         const found = this.findMatches().groups.length > 0;
         this.swapCells([r, c], [nr, nc]);
